@@ -494,6 +494,11 @@ export const en = {
   'planner.deviations.disclosure': 'Period deviations & targets matrix',
   'planner.deviations.periodHint': 'Network plan vs cleansed fact by month (same labels as Slope).',
   'planner.deviations.matrixTitle': 'Store × month plan scores',
+  'planner.drivers.hint': 'Click a network Δ cell to see which stores drove that month.',
+  'planner.drivers.title': 'Gap drivers · {month}',
+  'planner.drivers.networkDelta': 'Network Δ {delta} pp (equal-weight mean)',
+  'planner.drivers.emptyNoActual': 'No cleansed facts for this month — nothing to attribute.',
+  'planner.drivers.emptyOnPlan': 'All stores on plan for this month — no drivers.',
   'planner.atRisk.donut.stores': 'stores',
   'planner.atRisk.chat.title': 'AI assistant',
   'planner.atRisk.chat.empty':

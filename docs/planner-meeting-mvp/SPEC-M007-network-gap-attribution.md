@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | TODO |
+| Status | DONE |
 | Depends on | M005 |
 | Meeting items | 13 |
-| Report | `reports/REPORT-M007-network-gap-attribution.md` |
+| Report | [REPORT-M007](./reports/REPORT-M007-network-gap-attribution.md) |
 
 ## Goal
 

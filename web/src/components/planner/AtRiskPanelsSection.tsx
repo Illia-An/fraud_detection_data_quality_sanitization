@@ -124,9 +124,12 @@ export function AtRiskPanelsSection({
       {unit !== 'min' ? (
         <PlannerDeviationsDisclosure
           plan={plan}
+          panel={panel}
           months={insights.months}
           asOfYear={insights.as_of_year}
           asOfMonth={insights.as_of_month}
+          bandPp={insights.band_pp}
+          onInspect={onInspect}
         />
       ) : null}
       <Typography

@@ -1,5 +1,6 @@
 import {
   Box,
+  ButtonBase,
   Stack,
   Table,
   TableBody,
@@ -18,6 +19,10 @@ interface ChainPlanDashboardProps {
   referenceLabel: string;
   /** Chain target % — shown as a constant row (v4.1 “Target Cap”). */
   target: number;
+  /** Click network Δ to open gap drivers (SPEC-M007). */
+  onSelectMonth?: (year: number, month: number) => void;
+  selectedYear?: number | null;
+  selectedMonth?: number | null;
 }
 
 function formatPct(value: number | null): string {
@@ -39,6 +44,9 @@ export function ChainPlanDashboard({
   months,
   referenceLabel,
   target,
+  onSelectMonth,
+  selectedYear = null,
+  selectedMonth = null,
 }: ChainPlanDashboardProps) {
   if (months.length === 0) {
     return (
@@ -111,22 +119,47 @@ export function ChainPlanDashboard({
             </TableRow>
             <TableRow>
               <TableCell sx={{ fontWeight: 600 }}>Δ fact − plan</TableCell>
-              {months.map((month) => (
-                <TableCell
-                  key={`d-${periodLabel(month.year, month.month)}`}
-                  align="center"
-                  sx={{
-                    color:
-                      month.delta == null
-                        ? undefined
-                        : month.delta >= 0
-                          ? 'success.main'
-                          : 'error.main',
-                  }}
-                >
-                  {formatDelta(month.delta)}
-                </TableCell>
-              ))}
+              {months.map((month) => {
+                const selected =
+                  selectedYear === month.year && selectedMonth === month.month;
+                const label = formatDelta(month.delta);
+                const color =
+                  month.delta == null
+                    ? undefined
+                    : month.delta >= 0
+                      ? 'success.main'
+                      : 'error.main';
+                return (
+                  <TableCell
+                    key={`d-${periodLabel(month.year, month.month)}`}
+                    align="center"
+                    sx={{
+                      color,
+                      bgcolor: selected ? 'action.selected' : undefined,
+                      p: onSelectMonth && month.delta != null ? 0 : undefined,
+                    }}
+                  >
+                    {onSelectMonth && month.delta != null ? (
+                      <ButtonBase
+                        onClick={() => onSelectMonth(month.year, month.month)}
+                        data-testid={`chain-plan-delta-${periodLabel(month.year, month.month)}`}
+                        sx={{
+                          width: '100%',
+                          py: 0.75,
+                          px: 0.5,
+                          fontSize: 'inherit',
+                          fontWeight: 600,
+                          color: 'inherit',
+                        }}
+                      >
+                        {label}
+                      </ButtonBase>
+                    ) : (
+                      label
+                    )}
+                  </TableCell>
+                );
+              })}
             </TableRow>
           </TableBody>
         </Table>

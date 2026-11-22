@@ -482,6 +482,11 @@ export const he: Record<MessageKey, string> = {
   'planner.deviations.disclosure': 'סטיות תקופה ומטריצת יעדים',
   'planner.deviations.periodHint': 'תוכנית רשת מול עובדה מנוקה לפי חודש (אותן תוויות כמו Slope).',
   'planner.deviations.matrixTitle': 'ציוני תוכנית סניף × חודש',
+  'planner.drivers.hint': 'לחצו על תא Δ רשת כדי לראות אילו סניפים הובילו את החודש.',
+  'planner.drivers.title': 'מניעי פער · {month}',
+  'planner.drivers.networkDelta': 'Δ רשת {delta} נק׳ (ממוצע משקל שווה)',
+  'planner.drivers.emptyNoActual': 'אין עובדות מנוקות לחודש זה — אין מה לייחס.',
+  'planner.drivers.emptyOnPlan': 'כל הסניפים במסלול בחודש זה — אין מניעים.',
   'planner.atRisk.donut.stores': 'סניפים',
   'planner.atRisk.chat.title': 'עוזר AI',
   'planner.atRisk.chat.empty':
