@@ -62,6 +62,9 @@ def create_plan(body: PlanRequest) -> PlanResponse:
     """Allocate five_percent store×month projections from a cleansed baseline."""
     try:
         baseline = {row.store_id: row.five_percent for row in body.baseline_rows}
+        store_history: dict[int, list[float]] = {}
+        for row in sorted(body.history_rows, key=lambda r: (r.store_id, r.year, r.month)):
+            store_history.setdefault(row.store_id, []).append(float(row.five_percent))
         result = plan_five_percent(
             baseline=baseline,
             target=body.target,
@@ -73,6 +76,8 @@ def create_plan(body: PlanRequest) -> PlanResponse:
             growth_factor=body.params.growth_factor,
             reference_year=body.reference_year,
             reference_month=body.reference_month,
+            allocation_mode=body.params.allocation_mode,
+            store_history=store_history or None,
         )
         metric = FivePercentPlanOut(
             target=result.target,

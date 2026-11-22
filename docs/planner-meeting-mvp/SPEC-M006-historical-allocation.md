@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | TODO |
+| Status | DONE |
 | Depends on | M005 |
 | Meeting items | 7, 8, 9 |
-| Report | `reports/REPORT-M006-historical-allocation.md` |
+| Report | [REPORT-M006](./reports/REPORT-M006-historical-allocation.md) |
 
 ## Goal
 

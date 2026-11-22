@@ -288,6 +288,11 @@ export const en = {
   'planner.traj.uniform': 'Uniform',
   'planner.traj.front': 'Front-loaded',
   'planner.traj.accel': 'Accelerated',
+  'planner.allocationMode': 'Store allocation',
+  'planner.allocationMode.historical': 'Historical dynamics',
+  'planner.allocationMode.linear': 'Linear (equal weight)',
+  'planner.allocationModeHint':
+    'Historical weights stores by mean |MoM|; thin history falls back to equal weight.',
   'planner.priorityPower': 'Lift priority power',
   'planner.maxMonthly': 'Max monthly improve (%)',
   'planner.trajPower': 'Trajectory power',

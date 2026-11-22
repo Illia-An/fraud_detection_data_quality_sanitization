@@ -102,6 +102,7 @@ describe('PlannerPage Phase A', () => {
     expect(screen.getByTestId('planner-reference-month-advanced')).not.toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Advanced controls/i }));
     expect(screen.getByTestId('planner-reference-month-advanced')).toBeVisible();
+    expect(screen.getByTestId('planner-allocation-mode')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Export & download/i }));
     expect(screen.getByRole('button', { name: /Export CSV/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Export Excel/i })).toBeDisabled();

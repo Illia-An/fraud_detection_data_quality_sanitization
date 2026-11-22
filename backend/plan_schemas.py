@@ -20,6 +20,16 @@ class PlanParams(BaseModel):
     priority_power: float = Field(default=1.0, ge=0.1)
     max_monthly_improve: float = Field(default=4.0, ge=0.01)
     growth_factor: float = Field(default=0.5, ge=0.0, le=1.0)
+    allocation_mode: Literal["linear", "historical"] = "historical"
+
+
+class PlanHistoryRow(BaseModel):
+    """Chronological cleansed score for historical allocation weights."""
+
+    store_id: int
+    year: int
+    month: int = Field(ge=1, le=12)
+    five_percent: float = Field(ge=0.0, le=100.0)
 
 
 class PlanRequest(BaseModel):
@@ -31,6 +41,7 @@ class PlanRequest(BaseModel):
     target: float = Field(default=75.0, ge=0.0, le=100.0)
     params: PlanParams = Field(default_factory=PlanParams)
     baseline_rows: list[PlanBaselineRow] = Field(min_length=1)
+    history_rows: list[PlanHistoryRow] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _target_must_improve(self) -> PlanRequest:

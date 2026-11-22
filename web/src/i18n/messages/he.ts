@@ -274,6 +274,11 @@ export const he: Record<MessageKey, string> = {
     'דריסה אופציונלית ל־Run equal-mean. ברירת המחדל עוקבת אחרי העובדה האחרונה של שנת התכנון.',
   'planner.advanced': 'אפשרויות מקצה מתקדמות',
   'planner.trajectory': 'מסלול',
+  'planner.allocationMode': 'הקצאת סניפים',
+  'planner.allocationMode.historical': 'דינמיקה היסטורית',
+  'planner.allocationMode.linear': 'ליניארי (משקל שווה)',
+  'planner.allocationModeHint':
+    'היסטורי שוקל סניפים לפי ממוצע |MoM|; היסטוריה דלה חוזרת למשקל שווה.',
   'planner.traj.uniform': 'אחיד',
   'planner.traj.front': 'מוטה להתחלה',
   'planner.traj.accel': 'מואץ',

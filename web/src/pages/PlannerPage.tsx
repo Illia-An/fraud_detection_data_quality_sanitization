@@ -50,6 +50,7 @@ import {
   lastFactOnOrBeforePlanningYear,
 } from '../components/planner/planningYear';
 import { canResimulateSlope, resolveResimAsOf } from '../components/planner/resimAfterFacts';
+import { buildPlanHistoryRows } from '../components/planner/planHistoryRows';
 import { SlopeCumulativePanel } from '../components/planner/SlopeCumulativePanel';
 import { SlopeMonthlyPanel } from '../components/planner/SlopeMonthlyPanel';
 import {
@@ -489,6 +490,7 @@ export function PlannerPage() {
         target: goal.target,
         params,
         baseline_rows: baselineRows,
+        history_rows: buildPlanHistoryRows(panel, effectiveYear, effectiveMonth),
       },
       {
         onSuccess: (response) => {
@@ -540,6 +542,7 @@ export function PlannerPage() {
         target: goal.target,
         params: pack.params,
         baseline_rows: baselineRows,
+        history_rows: buildPlanHistoryRows(panel, effectiveYear, effectiveMonth),
       },
       {
         onSuccess: (response) => {
@@ -1031,6 +1034,31 @@ export function PlannerPage() {
                         <MenuItem value="accelerated">{t('planner.traj.accel')}</MenuItem>
                       </Select>
                     </FormControl>
+                    <FormControl
+                      fullWidth
+                      size="small"
+                      disabled={!baselineReady}
+                      data-testid="planner-allocation-mode"
+                    >
+                      <InputLabel id="alloc-mode-label">{t('planner.allocationMode')}</InputLabel>
+                      <Select
+                        labelId="alloc-mode-label"
+                        label={t('planner.allocationMode')}
+                        value={params.allocation_mode}
+                        onChange={(e) =>
+                          setParams((p) => ({
+                            ...p,
+                            allocation_mode: e.target.value as PlanParams['allocation_mode'],
+                          }))
+                        }
+                      >
+                        <MenuItem value="historical">{t('planner.allocationMode.historical')}</MenuItem>
+                        <MenuItem value="linear">{t('planner.allocationMode.linear')}</MenuItem>
+                      </Select>
+                    </FormControl>
+                    <Typography variant="caption" color="text.secondary">
+                      {t('planner.allocationModeHint')}
+                    </Typography>
                     <Accordion
                       disableGutters
                       elevation={0}

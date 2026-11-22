@@ -153,6 +153,7 @@ export function TtsPlannerPage() {
     priority_power: priorityPower,
     max_monthly_improve: maxMonthly,
     growth_factor: 0.5,
+    allocation_mode: 'linear',
   };
 
   const refs = useMemo(
@@ -283,6 +284,7 @@ export function TtsPlannerPage() {
           priority_power: priorityPower,
           max_monthly_improve: maxMonthly,
           growth_factor: 0.5,
+          allocation_mode: 'linear',
         },
         baseline_rows: baselineRows,
       },

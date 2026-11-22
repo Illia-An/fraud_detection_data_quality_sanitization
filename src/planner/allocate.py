@@ -8,6 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from collections.abc import Mapping, Sequence
+
+from planner.historical_weights import AllocationMode, allocation_weights
 from planner.plan_types import Direction, MonthScore, StoreProjection
 from planner.schedule import add_calendar_months, trajectory_weights
 
@@ -43,6 +46,8 @@ def allocate_plan(
     reference_month: int,
     floor: float,
     ceiling: float,
+    allocation_mode: AllocationMode = "historical",
+    store_history: Mapping[int, Sequence[float]] | None = None,
 ) -> PlanResult:
     """Allocate store×month steps toward a chain target."""
     if not baseline:
@@ -61,11 +66,17 @@ def allocate_plan(
         raise ValueError("floor must be below ceiling")
     if target < floor or target > ceiling:
         raise ValueError(f"target must be within [{floor}, {ceiling}]")
+    if allocation_mode not in ("linear", "historical"):
+        raise ValueError("allocation_mode must be 'linear' or 'historical'")
 
     higher = direction == "higher_is_better"
     store_ids = sorted(baseline.keys())
     n = len(store_ids)
-    weight = 1.0 / n
+    weights = allocation_weights(
+        store_ids,
+        mode=allocation_mode,
+        history_by_store=store_history,
+    )
     scores = {sid: float(baseline[sid]) for sid in store_ids}
     current_chain = sum(scores.values()) / n
 
@@ -83,6 +94,7 @@ def allocate_plan(
     priority: dict[int, float] = {}
     for sid in store_ids:
         value = scores[sid]
+        weight = weights[sid]
         if higher:
             gap = max(0.0, target - value)
             if gap > 0:
@@ -112,11 +124,12 @@ def allocate_plan(
 
     totals = {sid: 0.0 for sid in store_ids}
     if required > 1e-12 and sum(capacity.values()) > 1e-12:
-        denom = sum(weight * priority[sid] for sid in store_ids)
+        denom = sum(weights[sid] * priority[sid] for sid in store_ids)
         if denom <= 0:
             capable = [sid for sid in store_ids if capacity[sid] > 0]
             if capable:
-                share = required / (weight * len(capable))
+                share_w = sum(weights[sid] for sid in capable)
+                share = required / share_w if share_w > 0 else 0.0
                 for sid in capable:
                     totals[sid] = min(capacity[sid], share)
         else:
@@ -124,7 +137,7 @@ def allocate_plan(
                 totals[sid] = min(capacity[sid], priority[sid] * (required / denom))
 
         for _ in range(40):
-            achieved = sum(weight * totals[sid] for sid in store_ids)
+            achieved = sum(weights[sid] * totals[sid] for sid in store_ids)
             remaining_needed = required - achieved
             if remaining_needed <= 1e-8:
                 break
@@ -133,8 +146,8 @@ def allocate_plan(
             }
             if sum(rem_cap.values()) <= 1e-12:
                 break
-            alloc_pri = {sid: weight * rem_cap[sid] for sid in store_ids}
-            denom2 = sum(weight * alloc_pri[sid] for sid in store_ids)
+            alloc_pri = {sid: weights[sid] * rem_cap[sid] for sid in store_ids}
+            denom2 = sum(weights[sid] * alloc_pri[sid] for sid in store_ids)
             if denom2 <= 0:
                 break
             for sid in store_ids:
