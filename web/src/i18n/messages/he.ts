@@ -259,8 +259,13 @@ export const he: Record<MessageKey, string> = {
   'planner.horizon': 'אופק (חודשים)',
   'planner.targetHint': '0–100',
   'planner.horizonHint': '1–12 חודשים',
+  'planner.planningYear': 'שנת תכנון',
+  'planner.planningYearHint':
+    'האופק מסתיים בדצמבר של שנה זו · as-of / בסיס Run = עובדה אחרונה {lastFact}',
   'planner.referenceMonth': 'חודש ייחוס',
   'planner.referenceMonthHint': 'חודש בסיס לתוכנית · כל סניף במשקל שווה',
+  'planner.referenceMonthAdvancedHint':
+    'דריסה אופציונלית ל־Run equal-mean. ברירת המחדל עוקבת אחרי העובדה האחרונה של שנת התכנון.',
   'planner.advanced': 'אפשרויות מקצה מתקדמות',
   'planner.trajectory': 'מסלול',
   'planner.traj.uniform': 'אחיד',

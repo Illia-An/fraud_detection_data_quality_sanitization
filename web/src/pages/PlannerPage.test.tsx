@@ -89,8 +89,10 @@ describe('PlannerPage Phase A', () => {
     expect(screen.getByTestId('planner-cleansed-refresh')).toBeInTheDocument();
     expect(screen.getByLabelText(/Target/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Horizon \(months\)/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Reference month/i)).toBeInTheDocument();
-    expect(screen.getByText(/Advanced allocator options/i)).toBeInTheDocument();
+    expect(screen.getByTestId('planner-planning-year-select')).toBeInTheDocument();
+    expect(screen.getByTestId('planner-reference-month-advanced')).not.toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Advanced controls/i }));
+    expect(screen.getByTestId('planner-reference-month-advanced')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Export & download/i }));
     expect(screen.getByRole('button', { name: /Export CSV/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Export Excel/i })).toBeDisabled();
@@ -152,8 +154,8 @@ describe('PlannerPage Phase A', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Run simulation/i })).toBeEnabled();
     });
-    // Latest available reference month in the panel (2026-02), not preferred 2025-12.
-    expect(screen.getByLabelText(/Reference month/i)).toHaveTextContent('2026-02');
+    // Planning year defaults to latest year in the panel (2026).
+    expect(screen.getByTestId('planner-planning-year-select')).toHaveTextContent('2026');
   });
 });
 
@@ -165,12 +167,13 @@ describe('PlannerPage controls rail', () => {
 
   it('keeps advanced allocator options collapsed until expanded', () => {
     renderPlanner();
-    const advanced = screen.getByText(/Advanced allocator options/i).closest('button');
+    const advanced = screen.getByRole('button', { name: /Advanced controls/i });
     expect(advanced).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(screen.getByText(/Advanced allocator options/i));
-    expect(
-      screen.getByText(/Advanced allocator options/i).closest('button'),
-    ).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(advanced);
+    expect(screen.getByRole('button', { name: /Advanced controls/i })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     expect(screen.getByLabelText(/Max monthly improve/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Lift priority power/i)).toBeInTheDocument();
   });
@@ -183,7 +186,7 @@ describe('PlannerPage controls rail', () => {
       screen.queryByText(/Equal mean of cleansed store scores at the reference month/i),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Stores at reference/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/each store weighted equally/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/last fact 2025-12/i).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/Target/i)).toBeInTheDocument();
   });
 

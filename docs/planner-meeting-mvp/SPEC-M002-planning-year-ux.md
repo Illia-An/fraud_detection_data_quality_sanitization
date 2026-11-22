@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | TODO |
+| Status | DONE |
 | Depends on | M001 |
 | Meeting items | 5, 6 |
-| Report | `reports/REPORT-M002-planning-year-ux.md` |
+| Report | [REPORT-M002](./reports/REPORT-M002-planning-year-ux.md) |
 
 ## Goal
 

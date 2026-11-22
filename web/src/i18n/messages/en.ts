@@ -270,8 +270,13 @@ export const en = {
   'planner.horizon': 'Horizon (months)',
   'planner.targetHint': '0–100',
   'planner.horizonHint': '1–12 months',
+  'planner.planningYear': 'Planning year',
+  'planner.planningYearHint':
+    'Horizon ends Dec of this year · as-of / Run baseline = last fact {lastFact}',
   'planner.referenceMonth': 'Reference month',
   'planner.referenceMonthHint': 'Plan baseline month · each store weighted equally',
+  'planner.referenceMonthAdvancedHint':
+    'Optional override for legacy equal-mean Run. Default follows last fact of the planning year.',
   'planner.advanced': 'Advanced allocator options',
   'planner.trajectory': 'Trajectory',
   'planner.traj.uniform': 'Uniform',

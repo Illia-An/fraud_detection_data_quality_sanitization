@@ -39,6 +39,12 @@ import { activeAnswerLabelKey } from '../components/planner/activeAnswer';
 import { summarizeCleansedPanelSlice } from '../components/planner/cleansedPanelSlice';
 import { buildNetworkCumulativeSlopeLayers } from '../components/planner/cumulativeSlopeLayers';
 import { PlannerCleansedSliceBar } from '../components/planner/PlannerCleansedSliceBar';
+import {
+  availablePlanningYears,
+  cumulativeStartForPlanningYear,
+  defaultPlanningYear,
+  lastFactOnOrBeforePlanningYear,
+} from '../components/planner/planningYear';
 import { SlopeCumulativePanel } from '../components/planner/SlopeCumulativePanel';
 import { SlopeMonthlyPanel } from '../components/planner/SlopeMonthlyPanel';
 import {
@@ -88,7 +94,6 @@ import {
 import { redistributeSurplusToBehind } from '../schemas/surplusRedistribute';
 import { usePlannerRuntimeStore } from '../store/plannerRuntimeStore';
 import { usePlannerScenarioStore } from '../store/plannerScenarioStore';
-import { PLANNER_PREFERRED_REFERENCE } from '../components/planner/plannerShell';
 import { PlannerPageShell } from '../components/planner/PlannerPageShell';
 import { useCollapsedPlayReveal } from '../components/planner/useCollapsedPlayReveal';
 import { usePlannerOnboardingShell } from '../components/planner/usePlannerOnboardingShell';
@@ -190,10 +195,40 @@ export function PlannerPage() {
     () => (panel ? availablePeriodReferences(panel.rows) : []),
     [panel],
   );
-  const suggested = refs.length ? refs[refs.length - 1] : null;
+  const planningYears = useMemo(() => availablePlanningYears(refs), [refs]);
+  const [planningYear, setPlanningYear] = useState(() => new Date().getFullYear());
+  useEffect(() => {
+    if (refs.length === 0) {
+      return;
+    }
+    if (!planningYears.includes(planningYear)) {
+      setPlanningYear(defaultPlanningYear(refs, planningYear));
+    }
+  }, [refs, planningYears, planningYear]);
+
+  const derivedFact = useMemo(
+    () => lastFactOnOrBeforePlanningYear(refs, planningYear),
+    [refs, planningYear],
+  );
+  const cumulativeStart = useMemo(
+    () => cumulativeStartForPlanningYear(planningYear),
+    [planningYear],
+  );
 
   const { referenceYear, referenceMonth, setReferenceYear, setReferenceMonth } =
-    useReferenceSelection(refs, PLANNER_PREFERRED_REFERENCE);
+    useReferenceSelection(refs, null);
+  // Default Run/as-of reference = last cleansed fact on or before Dec(planning year).
+  useEffect(() => {
+    if (derivedFact == null) {
+      return;
+    }
+    if (referenceYear === derivedFact.year && referenceMonth === derivedFact.month) {
+      return;
+    }
+    setReferenceYear(derivedFact.year);
+    setReferenceMonth(derivedFact.month);
+  }, [derivedFact, referenceYear, referenceMonth, setReferenceYear, setReferenceMonth]);
+
   const {
     target,
     horizon,
@@ -228,8 +263,8 @@ export function PlannerPage() {
     consumeUndo,
   } = useAnswerShell<FivePercentPlan, PlanParams>();
 
-  const effectiveYear = referenceYear ?? suggested?.year ?? null;
-  const effectiveMonth = referenceMonth ?? suggested?.month ?? null;
+  const effectiveYear = referenceYear ?? derivedFact?.year ?? null;
+  const effectiveMonth = referenceMonth ?? derivedFact?.month ?? null;
 
   const baselineRows =
     panel && effectiveYear != null && effectiveMonth != null
@@ -331,8 +366,8 @@ export function PlannerPage() {
       {
         network_target: opts.networkTarget,
         as_of: opts.asOf,
-        planning_year: opts.asOf.year,
-        cumulative_start: { year: 2025, month: 1 },
+        planning_year: planningYear,
+        cumulative_start: cumulativeStart,
         solver: 'cumulative_slope',
         active_plan_version_id: opts.planVersionId ?? activePlanVersionId,
         facts,
@@ -471,8 +506,8 @@ export function PlannerPage() {
         label: `baseline-${asOf.year}-${String(asOf.month).padStart(2, '0')}`,
         network_target: target,
         as_of: asOf,
-        planning_year: asOf.year,
-        cumulative_start: { year: 2025, month: 1 },
+        planning_year: planningYear,
+        cumulative_start: cumulativeStart,
         solver: 'cumulative_slope',
         facts,
       },
@@ -664,35 +699,31 @@ export function PlannerPage() {
                 helperText={t('planner.horizonHint')}
               />
               </Stack>
-              <FormControl fullWidth size="small" disabled={!baselineReady || refs.length === 0}>
-                <InputLabel id="ref-period-label">{t('planner.referenceMonth')}</InputLabel>
+              <FormControl
+                fullWidth
+                size="small"
+                disabled={!baselineReady || planningYears.length === 0}
+              >
+                <InputLabel id="planning-year-label">{t('planner.planningYear')}</InputLabel>
                 <Select
-                  labelId="ref-period-label"
-                  label={t('planner.referenceMonth')}
-                  value={
-                    effectiveYear != null &&
-                    effectiveMonth != null &&
-                    refs.some((ref) => ref.year === effectiveYear && ref.month === effectiveMonth)
-                      ? periodLabel(effectiveYear, effectiveMonth)
-                      : ''
-                  }
+                  labelId="planning-year-label"
+                  label={t('planner.planningYear')}
+                  value={planningYears.includes(planningYear) ? planningYear : ''}
                   onChange={(event) => {
-                    const [y, m] = event.target.value.split('-').map(Number);
-                    setReferenceYear(y);
-                    setReferenceMonth(m);
+                    const nextYear = Number(event.target.value);
+                    setPlanningYear(nextYear);
                     clearAll();
                     resetAnswerState();
                     setAsOfYear(null);
                     setAsOfMonth(null);
                     clearSlopeRuntime();
                   }}
+                  inputProps={{ 'data-testid': 'planner-planning-year' }}
+                  data-testid="planner-planning-year-select"
                 >
-                  {refs.map((ref) => (
-                    <MenuItem
-                      key={periodLabel(ref.year, ref.month)}
-                      value={periodLabel(ref.year, ref.month)}
-                    >
-                      {periodLabel(ref.year, ref.month)}
+                  {planningYears.map((year) => (
+                    <MenuItem key={year} value={year}>
+                      {year}
                     </MenuItem>
                   ))}
                 </Select>
@@ -706,7 +737,11 @@ export function PlannerPage() {
                 useFlexGap
               >
                 <Typography variant="caption" color="text.secondary" sx={{ flex: '1 1 8rem' }}>
-                  {t('planner.referenceMonthHint')}
+                  {t('planner.planningYearHint', {
+                    lastFact: derivedFact
+                      ? periodLabel(derivedFact.year, derivedFact.month)
+                      : '—',
+                  })}
                 </Typography>
                 <Typography
                   variant="body2"
@@ -789,6 +824,45 @@ export function PlannerPage() {
                       sx={{ letterSpacing: 0.8 }}
                     >
                       {t('planner.section.allocator')}
+                    </Typography>
+                    <FormControl fullWidth size="small" disabled={!baselineReady || refs.length === 0}>
+                      <InputLabel id="ref-period-label">{t('planner.referenceMonth')}</InputLabel>
+                      <Select
+                        labelId="ref-period-label"
+                        label={t('planner.referenceMonth')}
+                        value={
+                          effectiveYear != null &&
+                          effectiveMonth != null &&
+                          refs.some(
+                            (ref) => ref.year === effectiveYear && ref.month === effectiveMonth,
+                          )
+                            ? periodLabel(effectiveYear, effectiveMonth)
+                            : ''
+                        }
+                        onChange={(event) => {
+                          const [y, m] = event.target.value.split('-').map(Number);
+                          setReferenceYear(y);
+                          setReferenceMonth(m);
+                          clearAll();
+                          resetAnswerState();
+                          setAsOfYear(null);
+                          setAsOfMonth(null);
+                          clearSlopeRuntime();
+                        }}
+                        data-testid="planner-reference-month-advanced"
+                      >
+                        {refs.map((ref) => (
+                          <MenuItem
+                            key={periodLabel(ref.year, ref.month)}
+                            value={periodLabel(ref.year, ref.month)}
+                          >
+                            {periodLabel(ref.year, ref.month)}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                    <Typography variant="caption" color="text.secondary">
+                      {t('planner.referenceMonthAdvancedHint')}
                     </Typography>
                     <Stack direction="row" spacing={`${FIGMA_CONTROLS_FIELD_GAP_PX}px`}>
                       <TextField
