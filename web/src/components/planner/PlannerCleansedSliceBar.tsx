@@ -1,10 +1,12 @@
-/** Cleansed panel status + Refresh (SPEC-M001). */
+/** Cleansed panel status + Refresh / Re-simulate (SPEC-M001 / M003). */
 
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import {
   Alert,
   Box,
   Button,
+  CircularProgress,
   Stack,
   Typography,
 } from '@mui/material';
@@ -18,12 +20,19 @@ export interface PlannerCleansedSliceBarProps {
   /** True when in-session processResult fingerprint differs from last adopted slice. */
   stale: boolean;
   onRefresh: () => void;
+  /** Re-run Slope simulation with current facts + active plan version. */
+  onResimulate?: () => void;
+  canResimulate?: boolean;
+  resimulatePending?: boolean;
 }
 
 export function PlannerCleansedSliceBar({
   summary,
   stale,
   onRefresh,
+  onResimulate,
+  canResimulate = false,
+  resimulatePending = false,
 }: PlannerCleansedSliceBarProps) {
   const t = useT();
 
@@ -86,17 +95,40 @@ export function PlannerCleansedSliceBar({
             {t('planner.cleansed.stale')}
           </Alert>
         ) : null}
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
           <Button
             size="small"
             variant="outlined"
             startIcon={<RefreshIcon />}
             onClick={onRefresh}
+            disabled={resimulatePending}
             data-testid="planner-cleansed-refresh"
-            sx={{ flex: 1 }}
+            sx={{ flex: '1 1 auto' }}
           >
             {t('planner.cleansed.refresh')}
           </Button>
+          {onResimulate != null ? (
+            <Button
+              size="small"
+              variant="contained"
+              color="secondary"
+              startIcon={
+                resimulatePending ? (
+                  <CircularProgress size={14} color="inherit" />
+                ) : (
+                  <PlayArrowIcon />
+                )
+              }
+              onClick={onResimulate}
+              disabled={!canResimulate || resimulatePending}
+              data-testid="planner-resimulate"
+              sx={{ flex: '1 1 auto' }}
+            >
+              {resimulatePending
+                ? t('planner.cleansed.resimulating')
+                : t('planner.cleansed.resimulate')}
+            </Button>
+          ) : null}
           <Button
             size="small"
             variant="text"

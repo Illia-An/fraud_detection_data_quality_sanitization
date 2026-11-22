@@ -45,6 +45,7 @@ import {
   defaultPlanningYear,
   lastFactOnOrBeforePlanningYear,
 } from '../components/planner/planningYear';
+import { canResimulateSlope, resolveResimAsOf } from '../components/planner/resimAfterFacts';
 import { SlopeCumulativePanel } from '../components/planner/SlopeCumulativePanel';
 import { SlopeMonthlyPanel } from '../components/planner/SlopeMonthlyPanel';
 import {
@@ -154,6 +155,7 @@ export function PlannerPage() {
   const [savePlanOk, setSavePlanOk] = useState(false);
   const [adoptedSliceFingerprint, setAdoptedSliceFingerprint] = useState<string | null>(null);
   const [panelRefreshNote, setPanelRefreshNote] = useState(false);
+  const [resimNote, setResimNote] = useState<'ok' | 'failed' | 'need_run' | null>(null);
 
   // Expand/collapse rail & At-risk so tour targets stay visible without covering Hero on Back.
   usePlannerOnboardingShell({ prefix: 'planner', setControlsOpen, setAtRiskExpanded });
@@ -179,17 +181,6 @@ export function PlannerPage() {
     cleansedSlice != null &&
     adoptedSliceFingerprint != null &&
     cleansedSlice.fingerprint !== adoptedSliceFingerprint;
-
-  const handleRefreshCleansedSlice = () => {
-    if (cleansedSlice == null) {
-      navigate('/');
-      return;
-    }
-    setAdoptedSliceFingerprint(cleansedSlice.fingerprint);
-    clearSlopeRuntime();
-    setImpliedAdjustments([]);
-    setPanelRefreshNote(true);
-  };
 
   const refs = useMemo(
     () => (panel ? availablePeriodReferences(panel.rows) : []),
@@ -354,6 +345,7 @@ export function PlannerPage() {
     networkTarget: number;
     asOf: { year: number; month: number };
     planVersionId?: string | null;
+    announce?: boolean;
   }) => {
     if (!panel) {
       return;
@@ -361,6 +353,9 @@ export function PlannerPage() {
     const facts = panelToSimulationFacts(panel);
     if (facts.length === 0) {
       return;
+    }
+    if (opts.announce) {
+      setResimNote(null);
     }
     simulationMutation.mutate(
       {
@@ -378,9 +373,87 @@ export function PlannerPage() {
           setImpliedAdjustments([]);
           setSlopeSimulation(response);
           setMaxMonthlyImprove(params.max_monthly_improve);
+          if (opts.announce) {
+            setResimNote('ok');
+            setPanelRefreshNote(false);
+          }
+        },
+        onError: () => {
+          if (opts.announce) {
+            setResimNote('failed');
+          }
         },
       },
     );
+  };
+
+  const resimAsOf = useMemo(
+    () =>
+      resolveResimAsOf({
+        asOfYear,
+        asOfMonth,
+        draftFirst: draftPlan?.chain_trajectory[0]
+          ? {
+              year: draftPlan.chain_trajectory[0].year,
+              month: draftPlan.chain_trajectory[0].month,
+            }
+          : null,
+        derivedFact,
+        effective:
+          effectiveYear != null && effectiveMonth != null
+            ? { year: effectiveYear, month: effectiveMonth }
+            : null,
+      }),
+    [asOfYear, asOfMonth, draftPlan, derivedFact, effectiveYear, effectiveMonth],
+  );
+  const hasPlanContext = draftPlan != null || slopeSimulation != null;
+  const canResim = canResimulateSlope({
+    panel,
+    networkTarget: target,
+    asOf: resimAsOf,
+    hasPlanContext,
+  });
+
+  const handleResimulateSlope = () => {
+    if (!canResim || resimAsOf == null) {
+      setResimNote('need_run');
+      return;
+    }
+    refreshSlopeSimulation({
+      networkTarget: target,
+      asOf: resimAsOf,
+      announce: true,
+    });
+  };
+
+  const handleRefreshCleansedSlice = () => {
+    if (cleansedSlice == null) {
+      navigate('/');
+      return;
+    }
+    setAdoptedSliceFingerprint(cleansedSlice.fingerprint);
+    setImpliedAdjustments([]);
+    setResimNote(null);
+    if (
+      canResimulateSlope({
+        panel,
+        networkTarget: target,
+        asOf: resimAsOf,
+        hasPlanContext,
+      }) &&
+      resimAsOf != null
+    ) {
+      setPanelRefreshNote(false);
+      refreshSlopeSimulation({
+        networkTarget: target,
+        asOf: resimAsOf,
+        announce: true,
+      });
+      return;
+    }
+    clearSlopeRuntime();
+    setPanelRefreshNote(true);
+    setResimNote('need_run');
   };
 
   const openStoreInspect = (storeId: number) => {
@@ -646,15 +719,48 @@ export function PlannerPage() {
                 summary={cleansedSlice}
                 stale={cleansedSliceStale}
                 onRefresh={handleRefreshCleansedSlice}
+                onResimulate={handleResimulateSlope}
+                canResimulate={canResim}
+                resimulatePending={simulationMutation.isPending}
               />
               {panelRefreshNote ? (
                 <Alert
-                  severity="success"
+                  severity="info"
                   sx={{ py: 0.5 }}
                   onClose={() => setPanelRefreshNote(false)}
                   data-testid="planner-cleansed-refreshed"
                 >
                   {t('planner.cleansed.refreshed')}
+                </Alert>
+              ) : null}
+              {resimNote === 'ok' ? (
+                <Alert
+                  severity="success"
+                  sx={{ py: 0.5 }}
+                  onClose={() => setResimNote(null)}
+                  data-testid="planner-resim-ok"
+                >
+                  {t('planner.cleansed.resimOk')}
+                </Alert>
+              ) : null}
+              {resimNote === 'failed' ? (
+                <Alert
+                  severity="error"
+                  sx={{ py: 0.5 }}
+                  onClose={() => setResimNote(null)}
+                  data-testid="planner-resim-failed"
+                >
+                  {t('planner.cleansed.resimFailed')}
+                </Alert>
+              ) : null}
+              {resimNote === 'need_run' ? (
+                <Alert
+                  severity="info"
+                  sx={{ py: 0.5 }}
+                  onClose={() => setResimNote(null)}
+                  data-testid="planner-resim-need-run"
+                >
+                  {t('planner.cleansed.resimNeedRun')}
                 </Alert>
               ) : null}
               <Stack spacing={1}>

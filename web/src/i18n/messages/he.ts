@@ -247,8 +247,14 @@ export const he: Record<MessageKey, string> = {
   'planner.cleansed.stale':
     'פאנל הסניטציה השתנה מאז האימוץ האחרון. רענן כדי להשתמש בחתך המנוקה החדש (מנקה סימולציית Slope חיה).',
   'planner.cleansed.refresh': 'רענן פאנל',
+  'planner.cleansed.resimulate': 'הדמה מחדש Slope',
+  'planner.cleansed.resimulating': 'מדמה מחדש…',
   'planner.cleansed.openSanitization': 'סניטציה',
   'planner.cleansed.refreshed': 'הפאנל המנוקה אומץ. הרץ סימולציה לרענון Slope.',
+  'planner.cleansed.resimOk': 'סימולציית Slope עודכנה מהעובדות המנוקות העדכניות.',
+  'planner.cleansed.resimFailed': 'לא ניתן להדימה מחדש את Slope. בדוק את ה-API ונסה שוב.',
+  'planner.cleansed.resimNeedRun':
+    'הפאנל אומץ. הרץ סימולציית תוכנית קודם (או הגדר יעד) לפני הדמה מחדש.',
   'planner.current': 'נוכחי:',
   'planner.currentHint':
     'ממוצע שווה של ציוני סניף מנוקים בחודש הייחוס (לא Final על כל התקופה)',

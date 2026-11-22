@@ -258,8 +258,14 @@ export const en = {
   'planner.cleansed.stale':
     'Sanitization panel changed since you last adopted it. Refresh to use the new cleansed slice (clears live Slope simulation).',
   'planner.cleansed.refresh': 'Refresh panel',
+  'planner.cleansed.resimulate': 'Re-simulate Slope',
+  'planner.cleansed.resimulating': 'Re-simulating…',
   'planner.cleansed.openSanitization': 'Sanitization',
   'planner.cleansed.refreshed': 'Cleansed panel adopted. Run simulation to refresh Slope.',
+  'planner.cleansed.resimOk': 'Slope simulation updated from the latest cleansed facts.',
+  'planner.cleansed.resimFailed': 'Could not re-simulate Slope. Check the API and try again.',
+  'planner.cleansed.resimNeedRun':
+    'Panel adopted. Run a plan simulation first (or set target) before Re-simulate.',
   'planner.current': 'Current:',
   'planner.currentHint':
     'Equal mean of cleansed store scores at the reference month (not Final over the whole period)',

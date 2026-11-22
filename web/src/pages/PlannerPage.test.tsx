@@ -135,8 +135,10 @@ describe('PlannerPage Phase A', () => {
     fireEvent.click(screen.getByTestId('planner-cleansed-refresh'));
     await waitFor(() => {
       expect(screen.queryByTestId('planner-cleansed-slice-stale')).not.toBeInTheDocument();
-      expect(screen.getByTestId('planner-cleansed-refreshed')).toBeInTheDocument();
+      // Without a prior Run / draft, Refresh adopts the panel and asks to Run first.
+      expect(screen.getByTestId('planner-resim-need-run')).toBeInTheDocument();
     });
+    expect(screen.getByTestId('planner-resimulate')).toBeDisabled();
   });
 
   it('falls back to latest panel month when preferred 2025-12 is absent', async () => {

@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | TODO |
+| Status | DONE |
 | Depends on | M002 |
 | Meeting items | 15, 18 |
-| Report | `reports/REPORT-M003-resim-after-facts.md` |
+| Report | [REPORT-M003](./reports/REPORT-M003-resim-after-facts.md) |
 
 ## Goal
 
