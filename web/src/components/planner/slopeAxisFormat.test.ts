@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildYearBandAnnotations,
+  formatSlopeMonthHeaders,
   formatSlopeTickLabels,
   inferPlanningYear,
   parseYmLabel,
@@ -23,6 +24,15 @@ describe('slopeAxisFormat', () => {
         '2026-02',
       ]),
     ).toEqual(["Jan '25", 'Feb', 'Dec', "Jan '26", 'Feb']);
+  });
+
+  it('builds table headers from year/month rows', () => {
+    expect(
+      formatSlopeMonthHeaders([
+        { year: 2025, month: 4 },
+        { year: 2025, month: 5 },
+      ]),
+    ).toEqual(["Apr '25", 'May']);
   });
 
   it('infers planning year as max year on the spine', () => {

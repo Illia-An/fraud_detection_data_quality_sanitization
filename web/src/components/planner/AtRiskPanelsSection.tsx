@@ -10,6 +10,7 @@ import { AtRiskExceptionPanel } from './AtRiskExceptionPanel';
 import { AtRiskFilterBar } from './AtRiskFilterBar';
 import { AtRiskPathPanel } from './AtRiskPathPanel';
 import type { StoreBaselineRow } from './atRiskRowMetrics';
+import { PlannerDeviationsDisclosure } from './PlannerDeviationsDisclosure';
 import { useAtRiskWorkbench } from './useAtRiskWorkbench';
 
 export interface AtRiskPanelsSectionProps {
@@ -120,6 +121,14 @@ export function AtRiskPanelsSection({
           <AtRiskAiChatPanel />
         </Box>
       </Box>
+      {unit !== 'min' ? (
+        <PlannerDeviationsDisclosure
+          plan={plan}
+          months={insights.months}
+          asOfYear={insights.as_of_year}
+          asOfMonth={insights.as_of_month}
+        />
+      ) : null}
       <Typography
         variant="caption"
         color="text.secondary"

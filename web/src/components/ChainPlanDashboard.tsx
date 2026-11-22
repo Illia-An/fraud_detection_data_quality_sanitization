@@ -9,6 +9,7 @@ import {
   Typography,
 } from '@mui/material';
 
+import { formatSlopeMonthHeaders } from './planner/slopeAxisFormat';
 import type { ChainMonthCompare } from '../schemas/planMonitoring';
 import { periodLabel } from '../schemas/plan';
 
@@ -41,18 +42,19 @@ export function ChainPlanDashboard({
 }: ChainPlanDashboardProps) {
   if (months.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="text.secondary" data-testid="chain-plan-dashboard-empty">
         Waiting for plan months…
       </Typography>
     );
   }
 
+  const headers = formatSlopeMonthHeaders(months);
   const last = months[months.length - 1];
   const gapToTarget = last.estimate - target;
   const monthsWithActual = months.filter((m) => m.actual != null).length;
 
   return (
-    <Stack spacing={1} sx={{ flex: 1, minHeight: 0, height: '100%' }}>
+    <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }} data-testid="chain-plan-dashboard">
       <Box
         sx={{
           flex: 1,
@@ -67,16 +69,16 @@ export function ChainPlanDashboard({
           <TableHead>
             <TableRow>
               <TableCell sx={{ fontWeight: 700 }}>Series</TableCell>
-              {months.map((month) => (
+              {months.map((month, index) => (
                 <TableCell key={periodLabel(month.year, month.month)} align="center">
-                  {periodLabel(month.year, month.month)}
+                  {headers[index]}
                 </TableCell>
               ))}
             </TableRow>
           </TableHead>
           <TableBody>
             <TableRow>
-              <TableCell sx={{ fontWeight: 600 }}>Plan estimate</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Plan</TableCell>
               {months.map((month) => (
                 <TableCell
                   key={`e-${periodLabel(month.year, month.month)}`}
@@ -88,9 +90,7 @@ export function ChainPlanDashboard({
               ))}
             </TableRow>
             <TableRow>
-              <TableCell sx={{ fontWeight: 600, color: 'primary.main' }}>
-                Target
-              </TableCell>
+              <TableCell sx={{ fontWeight: 600, color: 'primary.main' }}>Target</TableCell>
               {months.map((month) => (
                 <TableCell
                   key={`t-${periodLabel(month.year, month.month)}`}
@@ -102,7 +102,7 @@ export function ChainPlanDashboard({
               ))}
             </TableRow>
             <TableRow>
-              <TableCell sx={{ fontWeight: 600 }}>Cleansed actual</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Fact</TableCell>
               {months.map((month) => (
                 <TableCell key={`a-${periodLabel(month.year, month.month)}`} align="center">
                   {formatPct(month.actual)}
@@ -110,7 +110,7 @@ export function ChainPlanDashboard({
               ))}
             </TableRow>
             <TableRow>
-              <TableCell sx={{ fontWeight: 600 }}>Δ actual − plan</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Δ fact − plan</TableCell>
               {months.map((month) => (
                 <TableCell
                   key={`d-${periodLabel(month.year, month.month)}`}
@@ -132,15 +132,11 @@ export function ChainPlanDashboard({
         </Table>
       </Box>
       <Typography variant="caption" color="text.secondary" component="div" sx={{ flexShrink: 0 }}>
-        5% Score · ref {referenceLabel}. Last plan month estimate{' '}
-        <strong>{formatPct(last.estimate)}%</strong> vs target{' '}
-        <strong>{target.toFixed(1)}%</strong>
-        {' · '}
+        Ref {referenceLabel} · EOY plan {formatPct(last.estimate)}% vs target {target.toFixed(1)}% (
         {gapToTarget >= -1e-9
-          ? `at/above target (${gapToTarget >= 0 ? '+' : ''}${gapToTarget.toFixed(1)} pp)`
-          : `short of target (${gapToTarget.toFixed(1)} pp)`}
-        . Actuals filled for {monthsWithActual}/{months.length} plan months (future months stay
-        empty until the cleansed panel covers them).
+          ? `on path ${gapToTarget >= 0 ? '+' : ''}${gapToTarget.toFixed(1)} pp`
+          : `short ${gapToTarget.toFixed(1)} pp`}
+        ) · facts {monthsWithActual}/{months.length}
       </Typography>
     </Stack>
   );

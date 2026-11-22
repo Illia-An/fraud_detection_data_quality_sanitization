@@ -1,20 +1,26 @@
 import { Box, Chip, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 
-import type { FivePercentPlan, MonthScore } from '../schemas/plan';
+import { formatSlopeMonthHeaders } from './planner/slopeAxisFormat';
+import type { DirectedMonthScore } from '../schemas/metricScore';
 import {
   collectHeatmapScores,
   heatmapCellColor,
   periodLabel,
 } from '../schemas/plan';
 
+export interface ProjectionHeatmapPlan {
+  chain_trajectory: DirectedMonthScore[];
+  projections: { store_id: number; months: DirectedMonthScore[] }[];
+}
+
 interface ProjectionHeatmapProps {
-  plan: FivePercentPlan;
+  plan: ProjectionHeatmapPlan;
   selectedStoreIds: number[];
   onToggleStore: (storeId: number) => void;
 }
 
 function scoreForPeriod(
-  months: MonthScore[],
+  months: DirectedMonthScore[],
   year: number,
   month: number,
 ): number | null {
@@ -28,6 +34,7 @@ export function ProjectionHeatmap({
   onToggleStore,
 }: ProjectionHeatmapProps) {
   const periods = plan.chain_trajectory;
+  const headers = formatSlopeMonthHeaders(periods);
   const scores = collectHeatmapScores(plan);
   const min = scores.length ? Math.min(...scores) : 0;
   const max = scores.length ? Math.max(...scores) : 100;
@@ -37,7 +44,7 @@ export function ProjectionHeatmap({
     : plan.projections;
 
   return (
-    <Stack spacing={1.5}>
+    <Stack spacing={1.5} data-testid="projection-heatmap">
       <Stack direction="row" flexWrap="wrap" gap={0.75} useFlexGap>
         {plan.projections.map((projection) => (
           <Chip
@@ -55,9 +62,9 @@ export function ProjectionHeatmap({
           <TableHead>
             <TableRow>
               <TableCell sx={{ fontWeight: 700 }}>Store</TableCell>
-              {periods.map((period) => (
+              {periods.map((period, index) => (
                 <TableCell key={periodLabel(period.year, period.month)} align="center">
-                  {periodLabel(period.year, period.month)}
+                  {headers[index]}
                 </TableCell>
               ))}
             </TableRow>
@@ -99,7 +106,7 @@ export function ProjectionHeatmap({
         </Table>
       </Box>
       <Typography variant="caption" color="text.secondary">
-        Green = higher score (better). Click store chips to filter rows (none selected = all).
+        Higher = greener. Click store chips to filter (none selected = all).
       </Typography>
     </Stack>
   );

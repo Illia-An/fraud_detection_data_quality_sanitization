@@ -483,9 +483,12 @@ export const en = {
   'planner.heroNeedPanel': 'Cleansed panel required for evaluation view.',
   'planner.heroNeedSimulation': 'Run simulation to show the Slope hero charts.',
   'planner.atRiskTitle': 'At-Risk Exception List',
-  'planner.atRiskSub': 'Management by Exception · Behind / Gainers / All · Inspect opens sandbox',
-  'planner.atRisk.panel.exception': 'As-of exceptions · who & gap now',
-  'planner.atRisk.panel.path': 'Store mix · Behind / Ahead / On plan',
+  'planner.atRiskSub': 'Behind / Ahead / All · Inspect for store detail',
+  'planner.atRisk.panel.exception': 'Exceptions at as-of',
+  'planner.atRisk.panel.path': 'Store mix',
+  'planner.deviations.disclosure': 'Period deviations & targets matrix',
+  'planner.deviations.periodHint': 'Network plan vs cleansed fact by month (same labels as Slope).',
+  'planner.deviations.matrixTitle': 'Store × month plan scores',
   'planner.atRisk.donut.stores': 'stores',
   'planner.atRisk.chat.title': 'AI assistant',
   'planner.atRisk.chat.empty':
@@ -565,7 +568,7 @@ export const en = {
   'planner.atRisk.empty': 'No stores match this filter.',
   'planner.atRisk.inspect': 'Inspect',
   'planner.atRisk.footer':
-    'Left: as-of triage. Right: store-mix donut + AI chat. Gap = fact − plan at as-of ({asOf}).',
+    'Gap = fact − plan at as-of ({asOf}). Open Period deviations for the month table and targets matrix.',
 
   'planner.storePage.back': 'Back to Planner',
   'planner.storePage.title': 'Store #{id}',
@@ -574,8 +577,7 @@ export const en = {
   'planner.inspect.openStore': 'Inspect store',
   'planner.inspect.titlePrefix': 'Inspect ·',
   'planner.inspect.storeSelect': 'Select store',
-  'planner.inspect.glanceSub':
-    'Store snapshot · monitoring as-of {asOf} · Fact As-Of is cleansed fact that month · End / Lift follow Estimate',
+  'planner.inspect.glanceSub': 'As-of {asOf} · fact that month · End / Lift from Estimate',
   'planner.inspect.sandboxWarn':
     'Session sandbox what-if — draft only. Does not mutate the accepted plan, Export CSV, or DB.',
   'planner.inspect.estimateTitle': 'Estimate vs actual',

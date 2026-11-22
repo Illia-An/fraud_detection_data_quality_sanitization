@@ -471,9 +471,12 @@ export const he: Record<MessageKey, string> = {
   'planner.heroNeedPanel': 'נדרש פאנל מנוקה לתצוגת ההערכה.',
   'planner.heroNeedSimulation': 'הרץ סימולציה כדי להציג את גרפי Slope.',
   'planner.atRiskTitle': 'רשימת חריגים בסיכון',
-  'planner.atRiskSub': 'Management by Exception · מאחור / מובילים / הכל · Inspect פותח sandbox',
-  'planner.atRisk.panel.exception': 'חריגים as-of · מי ופער עכשיו',
-  'planner.atRisk.panel.path': 'תמהיל סניפים · מאחור / לפני / במסלול',
+  'planner.atRiskSub': 'מאחור / לפני / הכל · Inspect לפרטי סניף',
+  'planner.atRisk.panel.exception': 'חריגים ב־as-of',
+  'planner.atRisk.panel.path': 'תמהיל סניפים',
+  'planner.deviations.disclosure': 'סטיות תקופה ומטריצת יעדים',
+  'planner.deviations.periodHint': 'תוכנית רשת מול עובדה מנוקה לפי חודש (אותן תוויות כמו Slope).',
+  'planner.deviations.matrixTitle': 'ציוני תוכנית סניף × חודש',
   'planner.atRisk.donut.stores': 'סניפים',
   'planner.atRisk.chat.title': 'עוזר AI',
   'planner.atRisk.chat.empty':
@@ -547,7 +550,7 @@ export const he: Record<MessageKey, string> = {
   'planner.atRisk.filter': 'תצוגה',
   'planner.atRisk.storeId': 'סניף #{id}',
   'planner.atRisk.footer':
-    'שמאל: triage as-of. ימין: דונאט תמהיל + צ׳אט AI. פער = fact − plan ב־as-of ({asOf}).',
+    'פער = fact − plan ב־as-of ({asOf}). פתחו סטיות תקופה לטבלת חודשים ומטריצת יעדים.',
   'planner.atRisk.empty': 'אין סניפים שתואמים למסנן.',
   'planner.atRisk.inspect': 'בדיקה',
 
@@ -558,8 +561,7 @@ export const he: Record<MessageKey, string> = {
   'planner.inspect.openStore': 'בדיקת סניף',
   'planner.inspect.titlePrefix': 'בדיקה ·',
   'planner.inspect.storeSelect': 'בחירת סניף',
-  'planner.inspect.glanceSub':
-    'תמונת סניף · as-of ניטור {asOf} · Fact As-Of הוא עובדה מנוקה באותו חודש · End / Lift עוקבים אחרי Estimate',
+  'planner.inspect.glanceSub': 'As-of {asOf} · עובדה באותו חודש · End / Lift מ־Estimate',
   'planner.inspect.sandboxWarn':
     'Sandbox what-if בסשן — טיוטה בלבד. לא משנה תוכנית מאושרת, ייצוא CSV או DB.',
   'planner.inspect.estimateTitle': 'אומדן מול actual',

@@ -127,7 +127,9 @@ export function heatmapCellColor(
   return `hsl(${hue} 55% ${lightness}%)`;
 }
 
-export function collectHeatmapScores(plan: FivePercentPlan): number[] {
+export function collectHeatmapScores(
+  plan: Pick<FivePercentPlan, 'chain_trajectory' | 'projections'>,
+): number[] {
   const values: number[] = [];
   for (const point of plan.chain_trajectory) {
     values.push(point.score);

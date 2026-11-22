@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | TODO |
+| Status | DONE |
 | Depends on | M004 |
 | Meeting items | 11, 12, 16, 17, 18 |
-| Report | `reports/REPORT-M005-deviations-surface.md` |
+| Report | [REPORT-M005](./reports/REPORT-M005-deviations-surface.md) |
 
 ## Goal
 
