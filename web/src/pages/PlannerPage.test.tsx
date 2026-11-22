@@ -77,7 +77,7 @@ describe('PlannerPage Phase A', () => {
 
   it('blocks Run when sanitization baseline is missing', () => {
     renderPlanner();
-    expect(screen.getByText(/Run Sanitization first/i)).toBeInTheDocument();
+    expect(screen.getByTestId('planner-cleansed-slice-missing')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Run simulation/i })).toBeDisabled();
   });
 
@@ -85,6 +85,8 @@ describe('PlannerPage Phase A', () => {
     useUiStore.setState({ processResult: sampleResult });
     renderPlanner();
     expect(screen.getByRole('button', { name: /Run simulation/i })).toBeEnabled();
+    expect(screen.getByTestId('planner-cleansed-slice-bar')).toBeInTheDocument();
+    expect(screen.getByTestId('planner-cleansed-refresh')).toBeInTheDocument();
     expect(screen.getByLabelText(/Target/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Horizon \(months\)/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Reference month/i)).toBeInTheDocument();
@@ -93,6 +95,46 @@ describe('PlannerPage Phase A', () => {
     expect(screen.getByRole('button', { name: /Export CSV/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Export Excel/i })).toBeDisabled();
     expect(screen.getByText(/Set levers and Run simulation/i)).toBeInTheDocument();
+  });
+
+  it('marks cleansed slice stale when processResult advances and Refresh adopts it', async () => {
+    useUiStore.setState({ processResult: sampleResult });
+    renderPlanner();
+    expect(screen.getByTestId('planner-cleansed-slice-bar')).toBeInTheDocument();
+    expect(screen.queryByTestId('planner-cleansed-slice-stale')).not.toBeInTheDocument();
+
+    const advanced: ProcessResponse = {
+      ...sampleResult,
+      store_impact_series: [
+        ...sampleResult.store_impact_series,
+        {
+          store_id: 10,
+          year: 2026,
+          month: 1,
+          period_label: '2026-01',
+          actual_five_pct: 81,
+          after_tier4_five_pct: 75,
+          actual_volume: 100,
+          final_volume: 90,
+          rows_dropped: 5,
+        },
+      ],
+      meta: {
+        ...sampleResult.meta,
+        period_end: '2026-01-01',
+      },
+    };
+    act(() => {
+      useUiStore.setState({ processResult: advanced });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('planner-cleansed-slice-stale')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('planner-cleansed-refresh'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('planner-cleansed-slice-stale')).not.toBeInTheDocument();
+      expect(screen.getByTestId('planner-cleansed-refreshed')).toBeInTheDocument();
+    });
   });
 
   it('falls back to latest panel month when preferred 2025-12 is absent', async () => {

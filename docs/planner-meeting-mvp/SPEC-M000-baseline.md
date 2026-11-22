@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | TODO |
+| Status | DONE |
 | Depends on | — |
 | Code change | none |
-| Report | `reports/REPORT-M000-baseline.md` (after run) |
+| Report | [REPORT-M000](./reports/REPORT-M000-baseline.md) |
 
 ## Goal
 

@@ -250,6 +250,16 @@ export const en = {
   'planner.section.allocator': 'Manual levers',
   'planner.section.advancedControls': 'Advanced controls',
   'planner.exportDisclosure': 'Export & download',
+  'planner.cleansed.section': 'Cleansed data slice',
+  'planner.cleansed.summary':
+    '{stores} stores · {rows} month-rows · last fact {lastFact} · source period {period}',
+  'planner.cleansed.missing':
+    'No cleansed panel in session. Run Sanitization first, then return here.',
+  'planner.cleansed.stale':
+    'Sanitization panel changed since you last adopted it. Refresh to use the new cleansed slice (clears live Slope simulation).',
+  'planner.cleansed.refresh': 'Refresh panel',
+  'planner.cleansed.openSanitization': 'Sanitization',
+  'planner.cleansed.refreshed': 'Cleansed panel adopted. Run simulation to refresh Slope.',
   'planner.current': 'Current:',
   'planner.currentHint':
     'Equal mean of cleansed store scores at the reference month (not Final over the whole period)',

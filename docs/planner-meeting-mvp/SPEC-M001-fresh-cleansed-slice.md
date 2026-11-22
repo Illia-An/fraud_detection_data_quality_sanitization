@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | TODO |
+| Status | DONE |
 | Depends on | M000 |
 | Meeting items | 3, 4, 18 |
-| Report | `reports/REPORT-M001-fresh-cleansed-slice.md` |
+| Report | [REPORT-M001](./reports/REPORT-M001-fresh-cleansed-slice.md) |
 
 ## Goal
 

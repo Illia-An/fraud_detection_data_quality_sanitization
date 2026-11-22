@@ -26,7 +26,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import {
@@ -36,7 +36,9 @@ import {
 } from '../api/hooks';
 import { AtRiskPanelsSection } from '../components/planner/AtRiskPanelsSection';
 import { activeAnswerLabelKey } from '../components/planner/activeAnswer';
+import { summarizeCleansedPanelSlice } from '../components/planner/cleansedPanelSlice';
 import { buildNetworkCumulativeSlopeLayers } from '../components/planner/cumulativeSlopeLayers';
+import { PlannerCleansedSliceBar } from '../components/planner/PlannerCleansedSliceBar';
 import { SlopeCumulativePanel } from '../components/planner/SlopeCumulativePanel';
 import { SlopeMonthlyPanel } from '../components/planner/SlopeMonthlyPanel';
 import {
@@ -145,6 +147,8 @@ export function PlannerPage() {
   );
   const [savePlanError, setSavePlanError] = useState(false);
   const [savePlanOk, setSavePlanOk] = useState(false);
+  const [adoptedSliceFingerprint, setAdoptedSliceFingerprint] = useState<string | null>(null);
+  const [panelRefreshNote, setPanelRefreshNote] = useState(false);
 
   // Expand/collapse rail & At-risk so tour targets stay visible without covering Hero on Back.
   usePlannerOnboardingShell({ prefix: 'planner', setControlsOpen, setAtRiskExpanded });
@@ -159,6 +163,28 @@ export function PlannerPage() {
       return null;
     }
   }, [processResult]);
+
+  const cleansedSlice = useMemo(() => summarizeCleansedPanelSlice(panel), [panel]);
+  useEffect(() => {
+    if (cleansedSlice != null && adoptedSliceFingerprint == null) {
+      setAdoptedSliceFingerprint(cleansedSlice.fingerprint);
+    }
+  }, [cleansedSlice, adoptedSliceFingerprint]);
+  const cleansedSliceStale =
+    cleansedSlice != null &&
+    adoptedSliceFingerprint != null &&
+    cleansedSlice.fingerprint !== adoptedSliceFingerprint;
+
+  const handleRefreshCleansedSlice = () => {
+    if (cleansedSlice == null) {
+      navigate('/');
+      return;
+    }
+    setAdoptedSliceFingerprint(cleansedSlice.fingerprint);
+    clearSlopeRuntime();
+    setImpliedAdjustments([]);
+    setPanelRefreshNote(true);
+  };
 
   const refs = useMemo(
     () => (panel ? availablePeriodReferences(panel.rows) : []),
@@ -581,6 +607,21 @@ export function PlannerPage() {
             }}
           >
             <Stack spacing={`${FIGMA_CONTROLS_SECTION_GAP_PX}px`}>
+              <PlannerCleansedSliceBar
+                summary={cleansedSlice}
+                stale={cleansedSliceStale}
+                onRefresh={handleRefreshCleansedSlice}
+              />
+              {panelRefreshNote ? (
+                <Alert
+                  severity="success"
+                  sx={{ py: 0.5 }}
+                  onClose={() => setPanelRefreshNote(false)}
+                  data-testid="planner-cleansed-refreshed"
+                >
+                  {t('planner.cleansed.refreshed')}
+                </Alert>
+              ) : null}
               <Stack spacing={1}>
               <Typography
                 variant="overline"

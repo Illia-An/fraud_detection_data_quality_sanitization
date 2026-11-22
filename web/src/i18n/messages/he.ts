@@ -239,6 +239,16 @@ export const he: Record<MessageKey, string> = {
   'planner.section.advancedControls': 'בקרות מתקדמות',
   'planner.exportDisclosure': 'ייצוא והורדה',
   'planner.section.allocator': 'מנופים ידניים',
+  'planner.cleansed.section': 'חתך נתונים מנוקה',
+  'planner.cleansed.summary':
+    '{stores} סניפים · {rows} שורות חודש · עובדה אחרונה {lastFact} · תקופת מקור {period}',
+  'planner.cleansed.missing':
+    'אין פאנל מנוקה בסשן. הרץ סניטציה ואז חזור לכאן.',
+  'planner.cleansed.stale':
+    'פאנל הסניטציה השתנה מאז האימוץ האחרון. רענן כדי להשתמש בחתך המנוקה החדש (מנקה סימולציית Slope חיה).',
+  'planner.cleansed.refresh': 'רענן פאנל',
+  'planner.cleansed.openSanitization': 'סניטציה',
+  'planner.cleansed.refreshed': 'הפאנל המנוקה אומץ. הרץ סימולציה לרענון Slope.',
   'planner.current': 'נוכחי:',
   'planner.currentHint':
     'ממוצע שווה של ציוני סניף מנוקים בחודש הייחוס (לא Final על כל התקופה)',
