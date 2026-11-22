@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | TODO |
+| Status | DONE |
 | Depends on | M007 |
 | Meeting items | 14, 16 |
-| Report | `reports/REPORT-M008-eoy-recommendations.md` |
+| Report | [REPORT-M008](./reports/REPORT-M008-eoy-recommendations.md) |
 
 ## Goal
 

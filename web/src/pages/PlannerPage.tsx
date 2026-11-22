@@ -1613,6 +1613,10 @@ export function PlannerPage() {
                   }}
                   onInspect={openStoreInspect}
                   unreachableStoreIds={unreachableStoreIds}
+                  unreachableHints={slopeSimulation?.unreachable ?? []}
+                  onApplyLiftBehind={() => handleApplyStoreMix('lift_behind')}
+                  onApplyUnreachable={(storeId) => openStoreInspect(storeId)}
+                  liftBehindDisabled={!canApplyStoreMix}
                 />
               </Box>
             ) : null}

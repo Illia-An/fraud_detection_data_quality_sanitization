@@ -507,6 +507,28 @@ export const en = {
   'planner.atRisk.chat.send': 'Send',
   'planner.atRisk.chat.stubReply':
     'AI is not connected yet — wire your model here to answer in project context.',
+  'planner.reco.panelTitle': 'EOY recommendations',
+  'planner.reco.empty': 'No rule-based recommendations for this as-of — network looks settled.',
+  'planner.reco.apply': 'Apply',
+  'planner.reco.applyNone': 'Advisory',
+  'planner.reco.unreachable.title': 'Store #{storeId}: implied target may be unreachable',
+  'planner.reco.unreachable.body':
+    'Suggest implied {implied}% → {suggested}% (network impact ~{impact} pp). Open Inspect to Apply to draft simulation.',
+  'planner.reco.liftBehind.title': 'Lift behind stores from ahead surplus',
+  'planner.reco.liftBehind.body':
+    '{behind} behind · {ahead} ahead — redistribute surplus into a new draft (does not Save Plan).',
+  'planner.reco.inspectBehind.title': 'Store #{storeId} is behind plan',
+  'planner.reco.inspectBehind.body':
+    'Gap {gap} pp at as-of. Inspect to adjust Estimate / path toward EOY.',
+  'planner.reco.holdAhead.title': 'Store #{storeId} is ahead — hold path',
+  'planner.reco.holdAhead.body':
+    'Lead {lead} pp. Harvest only via Lift behind; avoid clawing back without a new Save.',
+  'planner.reco.consequence.draft':
+    'Consequence: Apply updates the session draft only — frozen plan versions stay immutable until Save Plan.',
+  'planner.reco.consequence.inspect':
+    'Consequence: Inspect opens a sandbox; Apply there updates draft simulation, not the saved baseline.',
+  'planner.reco.consequence.version':
+    'Consequence: Holding ahead keeps the current draft; a new Save Plan is required to freeze any later edit.',
 
   'planner.block.noBaseline':
     'Run Sanitization first to build a cleansed Q10012 baseline.',
@@ -578,7 +600,7 @@ export const en = {
   'planner.atRisk.empty': 'No stores match this filter.',
   'planner.atRisk.inspect': 'Inspect',
   'planner.atRisk.footer':
-    'Gap = fact − plan at as-of ({asOf}). Open Period deviations for the month table and targets matrix.',
+    'Gap = fact − plan at as-of ({asOf}). Right: store mix + EOY recommendations. Open Period deviations for drivers.',
 
   'planner.storePage.back': 'Back to Planner',
   'planner.storePage.title': 'Store #{id}',

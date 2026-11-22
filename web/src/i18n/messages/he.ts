@@ -494,7 +494,29 @@ export const he: Record<MessageKey, string> = {
   'planner.atRisk.chat.placeholder': 'שאלה על התוכנית…',
   'planner.atRisk.chat.send': 'שלח',
   'planner.atRisk.chat.stubReply':
-    'AI עדיין לא מחובר — חברו כאן את המודל לתשובות בהקשר הפרויקט.',
+    'AI עדיין לא מחובר — חברו מודל כאן לענות בהקשר הפרויקט.',
+  'planner.reco.panelTitle': 'המלצות לסוף שנה',
+  'planner.reco.empty': 'אין המלצות מבוססות כללים ל־as-of זה — הרשת נראית יציבה.',
+  'planner.reco.apply': 'החל',
+  'planner.reco.applyNone': 'מייעץ',
+  'planner.reco.unreachable.title': 'סניף #{storeId}: יעד מרומז עלול להיות בלתי ניתן להשגה',
+  'planner.reco.unreachable.body':
+    'הצעה {implied}% → {suggested}% (השפעת רשת ~{impact} נק׳). פתחו Inspect להחלה על טיוטת הסימולציה.',
+  'planner.reco.liftBehind.title': 'הרמת סניפים מאחור מעודף שלפני',
+  'planner.reco.liftBehind.body':
+    '{behind} מאחור · {ahead} לפני — חלוקת עודף לטיוטה חדשה (ללא Save Plan).',
+  'planner.reco.inspectBehind.title': 'סניף #{storeId} מאחורי התוכנית',
+  'planner.reco.inspectBehind.body':
+    'פער {gap} נק׳ ב־as-of. Inspect לכוונון Estimate / מסלול לסוף שנה.',
+  'planner.reco.holdAhead.title': 'סניף #{storeId} לפני — שמרו על המסלול',
+  'planner.reco.holdAhead.body':
+    'יתרון {lead} נק׳. קצירה רק דרך Lift behind; הימנעו מ־clawback בלי Save חדש.',
+  'planner.reco.consequence.draft':
+    'השלכה: Apply מעדכן רק את טיוטת הסשן — גרסאות תוכנית קפואות נשארות ללא שינוי עד Save Plan.',
+  'planner.reco.consequence.inspect':
+    'השלכה: Inspect פותח sandbox; Apply שם מעדכן סימולציית טיוטה, לא את ה־baseline השמור.',
+  'planner.reco.consequence.version':
+    'השלכה: החזקת ahead שומרת על הטיוטה הנוכחית; נדרש Save Plan חדש להקפאת עריכה מאוחרת.',
 
   'planner.block.noBaseline': 'הרץ סניטציה קודם לבניית בסיס Q10012 מנוקה.',
   'planner.block.noStores': 'אין סניפים בחודש הייחוס שנבחר — בחר תקופה אחרת.',
@@ -560,7 +582,7 @@ export const he: Record<MessageKey, string> = {
   'planner.atRisk.filter': 'תצוגה',
   'planner.atRisk.storeId': 'סניף #{id}',
   'planner.atRisk.footer':
-    'פער = fact − plan ב־as-of ({asOf}). פתחו סטיות תקופה לטבלת חודשים ומטריצת יעדים.',
+    'פער = fact − plan ב־as-of ({asOf}). ימין: תמהיל + המלצות EOY. פתחו סטיות תקופה למניעים.',
   'planner.atRisk.empty': 'אין סניפים שתואמים למסנן.',
   'planner.atRisk.inspect': 'בדיקה',
 

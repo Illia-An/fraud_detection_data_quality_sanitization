@@ -5,13 +5,14 @@ import { useT } from '../../i18n';
 import type { DirectedPlan, MetricScorePanel } from '../../schemas/metricScore';
 import { periodLabel } from '../../schemas/plan';
 import type { PlanMonitoringInsights } from '../../schemas/planMonitoring';
-import { AtRiskAiChatPanel } from './AtRiskAiChatPanel';
 import { AtRiskExceptionPanel } from './AtRiskExceptionPanel';
 import { AtRiskFilterBar } from './AtRiskFilterBar';
 import { AtRiskPathPanel } from './AtRiskPathPanel';
+import { AtRiskRecommendationsPanel } from './AtRiskRecommendationsPanel';
 import type { StoreBaselineRow } from './atRiskRowMetrics';
 import { PlannerDeviationsDisclosure } from './PlannerDeviationsDisclosure';
 import { useAtRiskWorkbench } from './useAtRiskWorkbench';
+import type { UnreachableHint } from '../../schemas/cumulativePlan';
 
 export interface AtRiskPanelsSectionProps {
   plan: DirectedPlan;
@@ -25,6 +26,10 @@ export interface AtRiskPanelsSectionProps {
   onInspect: (storeId: number) => void;
   inspectOnboardingId?: string;
   unreachableStoreIds?: ReadonlySet<number>;
+  unreachableHints?: readonly UnreachableHint[];
+  onApplyLiftBehind?: () => void;
+  onApplyUnreachable?: (storeId: number) => void;
+  liftBehindDisabled?: boolean;
   /** Optional banner above the filter bar (e.g. slope pending). */
   pendingBanner?: ReactNode;
   /** Root anchors for onboarding / page tests. */
@@ -46,6 +51,10 @@ export function AtRiskPanelsSection({
   onInspect,
   inspectOnboardingId = 'planner-inspect',
   unreachableStoreIds,
+  unreachableHints = [],
+  onApplyLiftBehind,
+  onApplyUnreachable,
+  liftBehindDisabled = false,
   pendingBanner,
   testId = 'atrisk-exception-table',
   onboardingId = 'planner-at-risk',
@@ -118,7 +127,14 @@ export function AtRiskPanelsSection({
             summary={insights.summary}
             onSelectFilter={workbench.setFilter}
           />
-          <AtRiskAiChatPanel />
+          <AtRiskRecommendationsPanel
+            insights={insights}
+            unreachable={unreachableHints}
+            onInspect={onInspect}
+            onApplyLiftBehind={onApplyLiftBehind}
+            onApplyUnreachable={onApplyUnreachable}
+            liftBehindDisabled={liftBehindDisabled}
+          />
         </Box>
       </Box>
       {unit !== 'min' ? (
