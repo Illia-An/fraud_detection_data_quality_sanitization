@@ -2,6 +2,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import {
   fetchHealth,
+  fetchPlanVersion,
+  fetchPlanVersions,
   fetchSample,
   fetchSampleDb,
   fetchTtsKpiFromAp,
@@ -40,6 +42,8 @@ export const queryKeys = {
       parsed.month ?? null,
     ] as const;
   },
+  planVersions: (limit = 50) => ['plan-versions', limit] as const,
+  planVersion: (id: string) => ['plan-versions', id] as const,
 };
 
 export function useHealth() {
@@ -86,6 +90,25 @@ export function usePlan() {
 export function useSavePlanVersion() {
   return useMutation({
     mutationFn: postPlanVersion,
+  });
+}
+
+export function usePlanVersions(limit = 50, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.planVersions(limit),
+    queryFn: () => fetchPlanVersions(limit),
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function usePlanVersion(id: string | null | undefined, enabled = true) {
+  const versionId = id ?? '';
+  return useQuery({
+    queryKey: queryKeys.planVersion(versionId),
+    queryFn: () => fetchPlanVersion(versionId),
+    enabled: enabled && versionId.length > 0,
+    staleTime: 60_000,
   });
 }
 

@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | TODO |
+| Status | DONE |
 | Depends on | M003 |
 | Meeting items | 10, 18 |
-| Report | `reports/REPORT-M004-plan-versions-ui.md` |
+| Report | [REPORT-M004](./reports/REPORT-M004-plan-versions-ui.md) |
 
 ## Goal
 

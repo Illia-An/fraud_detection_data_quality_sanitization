@@ -29,7 +29,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import {
+  queryKeys,
   usePlan,
   useRunSimulation,
   useSavePlanVersion,
@@ -39,6 +42,7 @@ import { activeAnswerLabelKey } from '../components/planner/activeAnswer';
 import { summarizeCleansedPanelSlice } from '../components/planner/cleansedPanelSlice';
 import { buildNetworkCumulativeSlopeLayers } from '../components/planner/cumulativeSlopeLayers';
 import { PlannerCleansedSliceBar } from '../components/planner/PlannerCleansedSliceBar';
+import { PlannerPlanVersionsPanel } from '../components/planner/PlannerPlanVersionsPanel';
 import {
   availablePlanningYears,
   cumulativeStartForPlanningYear,
@@ -119,6 +123,7 @@ import { downloadPlanProjectionCsv } from '../components/planner/plannerCsv';
 export function PlannerPage() {
   const t = useT();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const processResult = useUiStore((state) => state.processResult);
   const planMutation = usePlan();
 
@@ -589,6 +594,7 @@ export function PlannerPage() {
           setActivePlanVersionId(version.meta.id);
           setSavePlanOk(true);
           acceptDraftAsApproved();
+          void queryClient.invalidateQueries({ queryKey: queryKeys.planVersions() });
           refreshSlopeSimulation({
             networkTarget: target,
             asOf,
@@ -1228,6 +1234,11 @@ export function PlannerPage() {
                   </Stack>
                 </AccordionDetails>
               </Accordion>
+              <PlannerPlanVersionsPanel
+                planningYear={planningYear}
+                activePlanVersionId={activePlanVersionId}
+                onSetActive={setActivePlanVersionId}
+              />
               {savePlanOk ? (
                 <Alert severity="success" sx={{ py: 0.5 }} onClose={() => setSavePlanOk(false)}>
                   {t('planner.savePlanSaved')}

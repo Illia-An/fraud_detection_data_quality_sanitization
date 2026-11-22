@@ -11,6 +11,15 @@ import { useUiStore } from '../store/uiStore';
 import { appTheme } from '../theme';
 import { PlannerPage } from './PlannerPage';
 
+vi.mock('../api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/client')>();
+  return {
+    ...actual,
+    fetchPlanVersions: vi.fn(async () => ({ items: [] })),
+    fetchPlanVersion: vi.fn(),
+  };
+});
+
 const sampleResult: ProcessResponse = {
   baseline_top_box_pct: 80,
   final_top_box_pct: 75,
@@ -81,7 +90,7 @@ describe('PlannerPage Phase A', () => {
     expect(screen.getByRole('button', { name: /Run simulation/i })).toBeDisabled();
   });
 
-  it('shows parameters and enables Run when panel has reference stores', () => {
+  it('shows parameters and enables Run when panel has reference stores', async () => {
     useUiStore.setState({ processResult: sampleResult });
     renderPlanner();
     expect(screen.getByRole('button', { name: /Run simulation/i })).toBeEnabled();
@@ -96,6 +105,11 @@ describe('PlannerPage Phase A', () => {
     fireEvent.click(screen.getByRole('button', { name: /Export & download/i }));
     expect(screen.getByRole('button', { name: /Export CSV/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Export Excel/i })).toBeDisabled();
+    expect(screen.getByTestId('planner-versions-disclosure')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Plan versions/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('planner-versions-empty')).toBeInTheDocument();
+    });
     expect(screen.getByText(/Set levers and Run simulation/i)).toBeInTheDocument();
   });
 
