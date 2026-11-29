@@ -49,4 +49,20 @@ describe('summarizeCleansedPanelSlice', () => {
     expect(next?.lastFactLabel).toBe('2026-01');
     expect(next?.fingerprint).not.toBe(summarizeCleansedPanelSlice(panel)?.fingerprint);
   });
+
+  it('falls back period span to fact months when panel period_* is open/null', () => {
+    const openEnd = summarizeCleansedPanelSlice({ ...panel, period_end: null });
+    expect(openEnd?.periodStart).toBe('2025-01-01');
+    expect(openEnd?.periodEnd).toBe('2025-12');
+    expect(openEnd?.fingerprint).toBe('2|2025-01-01||2025-12|2');
+
+    const openBoth = summarizeCleansedPanelSlice({
+      ...panel,
+      period_start: null,
+      period_end: null,
+    });
+    expect(openBoth?.periodStart).toBe('2025-11');
+    expect(openBoth?.periodEnd).toBe('2025-12');
+    expect(openBoth?.fingerprint).toBe('2|||2025-12|2');
+  });
 });

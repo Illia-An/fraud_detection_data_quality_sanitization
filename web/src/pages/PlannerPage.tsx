@@ -21,6 +21,7 @@ import {
   InputLabel,
   MenuItem,
   Select,
+  Snackbar,
   Stack,
   TextField,
   Tooltip,
@@ -48,7 +49,13 @@ import {
   cumulativeStartForPlanningYear,
   defaultPlanningYear,
   lastFactOnOrBeforePlanningYear,
+  slopeAsOfForPlanningYear,
 } from '../components/planner/planningYear';
+import {
+  clampAsOfToPlanMonths,
+  directedPlanFromHistoryCumSlope,
+  directedPlanFromSlopeSimulation,
+} from '../components/planner/slopePlanBridge';
 import { canResimulateSlope, resolveResimAsOf } from '../components/planner/resimAfterFacts';
 import { buildPlanHistoryRows } from '../components/planner/planHistoryRows';
 import { SlopeCumulativePanel } from '../components/planner/SlopeCumulativePanel';
@@ -74,9 +81,7 @@ import {
   plannerRunBlockReason,
 } from '../components/planner/plannerRunGuards';
 import { useT } from '../i18n';
-import { ScenarioPackCards } from '../components/planner/ScenarioPackCards';
 import { SimulationSummaryKpis } from '../components/planner/SimulationSummaryKpis';
-import { StoreMixQuestionCards } from '../components/planner/StoreMixQuestionCards';
 import {
   buildExcelReportRequest,
   buildExcelReportRequestFromSimulation,
@@ -92,7 +97,6 @@ import {
   buildPlanMonitoringInsights,
   defaultAsOf,
 } from '../schemas/planMonitoring';
-import { getScenarioPack, type ScenarioPackId } from '../schemas/scenarioPacks';
 import {
   getStoreMixQuestion,
   type StoreMixQuestionId,
@@ -160,6 +164,7 @@ export function PlannerPage() {
   const [savePlanError, setSavePlanError] = useState(false);
   const [savePlanOk, setSavePlanOk] = useState(false);
   const [adoptedSliceFingerprint, setAdoptedSliceFingerprint] = useState<string | null>(null);
+  const [sliceAdoptedAt, setSliceAdoptedAt] = useState<string | null>(null);
   const [panelRefreshNote, setPanelRefreshNote] = useState(false);
   const [resimNote, setResimNote] = useState<'ok' | 'failed' | 'need_run' | null>(null);
 
@@ -181,6 +186,7 @@ export function PlannerPage() {
   useEffect(() => {
     if (cleansedSlice != null && adoptedSliceFingerprint == null) {
       setAdoptedSliceFingerprint(cleansedSlice.fingerprint);
+      setSliceAdoptedAt(new Date().toISOString());
     }
   }, [cleansedSlice, adoptedSliceFingerprint]);
   const cleansedSliceStale =
@@ -214,17 +220,15 @@ export function PlannerPage() {
 
   const { referenceYear, referenceMonth, setReferenceYear, setReferenceMonth } =
     useReferenceSelection(refs, null);
-  // Default Run/as-of reference = last cleansed fact on or before Dec(planning year).
+  // Seed Advanced Reference month from last fact when planning year / panel last-fact changes.
+  // Do not depend on referenceYear/Month — that locked the Select to derivedFact (D-M002-5 override).
   useEffect(() => {
     if (derivedFact == null) {
       return;
     }
-    if (referenceYear === derivedFact.year && referenceMonth === derivedFact.month) {
-      return;
-    }
     setReferenceYear(derivedFact.year);
     setReferenceMonth(derivedFact.month);
-  }, [derivedFact, referenceYear, referenceMonth, setReferenceYear, setReferenceMonth]);
+  }, [derivedFact, setReferenceYear, setReferenceMonth]);
 
   const {
     target,
@@ -245,9 +249,6 @@ export function PlannerPage() {
   const [asOfYear, setAsOfYear] = useState<number | null>(null);
   const [asOfMonth, setAsOfMonth] = useState<number | null>(null);
   const {
-    pendingPackId,
-    setPendingPackId,
-    pendingMixId,
     setPendingMixId,
     activeAnswer,
     setActiveAnswer,
@@ -285,17 +286,69 @@ export function PlannerPage() {
   const canRun = runBlock == null;
   const runTooltip = runBlock ? t(PLANNER_RUN_BLOCK_MESSAGE_KEYS[runBlock]) : '';
 
-  const planForMonitoring = draftPlan;
+  /** Prefer Slope monthly_target (full PY) so At-risk as-of overlaps cleansed facts. */
+  const planForMonitoring = useMemo(() => {
+    if (slopeSimulation != null) {
+      return directedPlanFromSlopeSimulation(slopeSimulation, draftPlan);
+    }
+    return draftPlan;
+  }, [slopeSimulation, draftPlan]);
+
+  /** Heatmap / Slope Inspect Plan grain (S1–S4 history-cum), not solver monthly_target. */
+  const planForHeatmap = useMemo(() => {
+    if (slopeSimulation != null) {
+      return directedPlanFromHistoryCumSlope(slopeSimulation, draftPlan);
+    }
+    return planForMonitoring;
+  }, [slopeSimulation, draftPlan, planForMonitoring]);
+
+  const monitoringAsOfOptions = useMemo(() => {
+    if (planForMonitoring == null) {
+      return [] as { year: number; month: number }[];
+    }
+    return planForMonitoring.chain_trajectory.map((m) => ({
+      year: m.year,
+      month: m.month,
+    }));
+  }, [planForMonitoring]);
 
   const monitoring = useMemo(() => {
     if (!planForMonitoring || !panel) {
       return null;
     }
-    const fallback = defaultAsOf(planForMonitoring, panel);
-    const year = asOfYear ?? fallback.year;
-    const month = asOfMonth ?? fallback.month;
-    return buildPlanMonitoringInsights(planForMonitoring, panel, { year, month });
-  }, [planForMonitoring, panel, asOfYear, asOfMonth]);
+    const preferred =
+      asOfYear != null && asOfMonth != null
+        ? { year: asOfYear, month: asOfMonth }
+        : null;
+    const slopeCutover = slopeSimulation?.as_of ?? null;
+    const derived =
+      slopeAsOfForPlanningYear(refs, planningYear, derivedFact) ?? derivedFact ?? null;
+    const fallback =
+      slopeCutover ??
+      derived ??
+      (planForMonitoring.chain_trajectory[0]
+        ? {
+            year: planForMonitoring.chain_trajectory[0].year,
+            month: planForMonitoring.chain_trajectory[0].month,
+          }
+        : null) ??
+      defaultAsOf(planForMonitoring, panel);
+    const asOf = clampAsOfToPlanMonths(preferred, monitoringAsOfOptions, fallback);
+    if (asOf == null) {
+      return null;
+    }
+    return buildPlanMonitoringInsights(planForMonitoring, panel, asOf);
+  }, [
+    planForMonitoring,
+    panel,
+    asOfYear,
+    asOfMonth,
+    refs,
+    planningYear,
+    derivedFact,
+    slopeSimulation,
+    monitoringAsOfOptions,
+  ]);
 
   const canApplyStoreMix =
     draftPlan != null &&
@@ -319,13 +372,15 @@ export function PlannerPage() {
   };
 
   const handleApplyStoreMix = (questionId: StoreMixQuestionId) => {
-    if (!draftPlan || !monitoring || !canApplyStoreMix) {
+    // Prefer Slope-bridged monitoring plan (has as-of months); equal-mean draft often starts later.
+    const basePlan = planForMonitoring ?? draftPlan;
+    if (!basePlan || !monitoring || !canApplyStoreMix) {
       return;
     }
-    captureAnswerUndo();
+    captureUndo({ plan: basePlan, params });
     const recipe = getStoreMixQuestion(questionId);
     setPendingMixId(questionId);
-    const result = redistributeSurplusToBehind(draftPlan, monitoring, {
+    const result = redistributeSurplusToBehind(basePlan, monitoring, {
       topDonors: recipe.topDonors,
       topReceivers: recipe.topReceivers,
       harvestFraction: recipe.harvestFraction,
@@ -360,13 +415,16 @@ export function PlannerPage() {
     if (facts.length === 0) {
       return;
     }
+    // D-M002-2: never send plan-horizon months after Dec(planning_year) → API 422.
+    const asOf =
+      slopeAsOfForPlanningYear(refs, planningYear, opts.asOf) ?? opts.asOf;
     if (opts.announce) {
       setResimNote(null);
     }
     simulationMutation.mutate(
       {
         network_target: opts.networkTarget,
-        as_of: opts.asOf,
+        as_of: asOf,
         planning_year: planningYear,
         cumulative_start: cumulativeStart,
         solver: 'cumulative_slope',
@@ -438,6 +496,7 @@ export function PlannerPage() {
       return;
     }
     setAdoptedSliceFingerprint(cleansedSlice.fingerprint);
+    setSliceAdoptedAt(new Date().toISOString());
     setImpliedAdjustments([]);
     setResimNote(null);
     if (
@@ -499,7 +558,10 @@ export function PlannerPage() {
           setMixNote(null);
           setActiveAnswer({ kind: 'manual' });
           if (panel) {
-            const asOf = defaultAsOf(next, panel);
+            const asOf =
+              slopeAsOfForPlanningYear(refs, planningYear, derivedFact) ??
+              derivedFact ??
+              defaultAsOf(next, panel);
             setAsOfYear(asOf.year);
             setAsOfMonth(asOf.month);
             refreshSlopeSimulation({
@@ -516,58 +578,6 @@ export function PlannerPage() {
     );
   };
 
-  const handleApplyScenarioPack = (packId: ScenarioPackId) => {
-    const goal = commitGoalDrafts();
-    const block = plannerRunBlockReason({
-      baselineReady,
-      storeCount: baselineRows.length,
-      currentChain,
-      target: goal.target,
-      horizon: goal.horizon,
-      maxMonthlyImprove: params.max_monthly_improve,
-      isPending: planMutation.isPending,
-    });
-    if (block != null || effectiveYear == null || effectiveMonth == null || !panel) {
-      return;
-    }
-    const undoSnap = captureAnswerUndo();
-    const pack = getScenarioPack(packId);
-    setParams(pack.params);
-    setPendingPackId(packId);
-    planMutation.mutate(
-      {
-        reference_year: effectiveYear,
-        reference_month: effectiveMonth,
-        horizon: goal.horizon,
-        target: goal.target,
-        params: pack.params,
-        baseline_rows: baselineRows,
-        history_rows: buildPlanHistoryRows(panel, effectiveYear, effectiveMonth),
-      },
-      {
-        onSuccess: (response) => {
-          const runPlan = response.metrics.five_percent;
-          const asOf = defaultAsOf(runPlan, panel);
-          setAsOfYear(asOf.year);
-          setAsOfMonth(asOf.month);
-          setDraftFromRun(runPlan);
-          setMixNote(t('planner.packs.result.applied'));
-          setActiveAnswer({ kind: 'pack', id: packId });
-          setPendingPackId(null);
-          refreshSlopeSimulation({
-            networkTarget: goal.target,
-            asOf,
-          });
-        },
-        onError: () => {
-          setPendingPackId(null);
-          setParams(undoSnap.params);
-          clearUndo();
-        },
-      },
-    );
-  };
-
   const handleSavePlan = () => {
     if (!panel || !draftPlan || !canSavePlan) {
       return;
@@ -576,10 +586,16 @@ export function PlannerPage() {
     if (facts.length === 0 || savePlanMutation.isPending) {
       return;
     }
-    const asOf = {
-      year: asOfYear ?? draftPlan.chain_trajectory[0]?.year ?? effectiveYear ?? new Date().getFullYear(),
-      month: asOfMonth ?? draftPlan.chain_trajectory[0]?.month ?? effectiveMonth ?? 1,
-    };
+    const asOf =
+      slopeAsOfForPlanningYear(refs, planningYear, {
+        year: asOfYear ?? derivedFact?.year ?? effectiveYear ?? planningYear,
+        month:
+          asOfMonth ?? derivedFact?.month ?? effectiveMonth ?? 1,
+      }) ??
+      derivedFact ?? {
+        year: planningYear,
+        month: 12,
+      };
     setSavePlanError(false);
     setSavePlanOk(false);
     savePlanMutation.mutate(
@@ -727,6 +743,7 @@ export function PlannerPage() {
               <PlannerCleansedSliceBar
                 summary={cleansedSlice}
                 stale={cleansedSliceStale}
+                adoptedAt={sliceAdoptedAt}
                 onRefresh={handleRefreshCleansedSlice}
                 onResimulate={handleResimulateSlope}
                 canResimulate={canResim}
@@ -780,7 +797,6 @@ export function PlannerPage() {
               >
                 {t('planner.section.goalTime')}
               </Typography>
-              <Stack direction="row" spacing={`${FIGMA_CONTROLS_FIELD_GAP_PX}px`}>
               <TextField
                 label={t('planner.target')}
                 type="text"
@@ -797,23 +813,6 @@ export function PlannerPage() {
                 }}
                 helperText={t('planner.targetHint')}
               />
-              <TextField
-                label={t('planner.horizon')}
-                type="text"
-                size="small"
-                fullWidth
-                value={horizonText}
-                disabled={!baselineReady}
-                onChange={(e) => onHorizonChange(e.target.value)}
-                onBlur={onHorizonBlur}
-                inputProps={{
-                  inputMode: 'numeric',
-                  'aria-label': t('planner.horizon'),
-                  style: { fontFamily: FIGMA_FONT_MONO, textAlign: 'right' },
-                }}
-                helperText={t('planner.horizonHint')}
-              />
-              </Stack>
               <FormControl
                 fullWidth
                 size="small"
@@ -872,52 +871,6 @@ export function PlannerPage() {
                 </Typography>
               </Stack>
               </Stack>
-
-              <Box
-                sx={{
-                  border: 2,
-                  borderColor: 'primary.light',
-                  borderRadius: 1.5,
-                  p: 1.25,
-                  bgcolor: 'action.hover',
-                }}
-                data-testid="scenario-packs-panel"
-              >
-                <ScenarioPackCards
-                  disabled={!canRun || planMutation.isPending}
-                  disabledTip={canRun ? '' : runTooltip}
-                  pendingId={pendingPackId}
-                  pathParams={params}
-                  onApply={handleApplyScenarioPack}
-                />
-              </Box>
-
-              <Box
-                sx={{
-                  border: 1,
-                  borderColor: 'divider',
-                  borderRadius: 1,
-                  p: 1,
-                }}
-                data-testid="store-mix-panel"
-              >
-                <StoreMixQuestionCards
-                  disabled={!canApplyStoreMix || pendingMixId != null}
-                  disabledTip={t('planner.mix.disabledTip')}
-                  pendingId={pendingMixId}
-                  onApply={handleApplyStoreMix}
-                />
-              </Box>
-
-              {mixNote ? (
-                <Alert
-                  severity="info"
-                  sx={{ py: 0.5, '& .MuiAlert-message': { fontSize: '0.7rem' } }}
-                  data-testid="planner-action-note"
-                >
-                  {mixNote}
-                </Alert>
-              ) : null}
 
               <Accordion
                 disableGutters
@@ -979,6 +932,23 @@ export function PlannerPage() {
                     <Typography variant="caption" color="text.secondary">
                       {t('planner.referenceMonthAdvancedHint')}
                     </Typography>
+                    <TextField
+                      label={t('planner.horizon')}
+                      type="text"
+                      size="small"
+                      fullWidth
+                      value={horizonText}
+                      disabled={!baselineReady}
+                      onChange={(e) => onHorizonChange(e.target.value)}
+                      onBlur={onHorizonBlur}
+                      inputProps={{
+                        inputMode: 'numeric',
+                        'aria-label': t('planner.horizon'),
+                        'data-testid': 'planner-horizon-advanced',
+                        style: { fontFamily: FIGMA_FONT_MONO, textAlign: 'right' },
+                      }}
+                      helperText={t('planner.horizonHint')}
+                    />
                     <Stack direction="row" spacing={`${FIGMA_CONTROLS_FIELD_GAP_PX}px`}>
                       <TextField
                         label={t('planner.maxMonthly')}
@@ -1328,10 +1298,12 @@ export function PlannerPage() {
               display: 'flex',
               flexDirection: 'column',
               px: { md: 1.5 },
-              // Two full-viewport screens: charts, then At-risk — normal scroll.
+              // Full-viewport screens: charts → At-risk → deviations — normal scroll.
               overflowY: 'auto',
               overflowX: 'hidden',
               scrollbarGutter: 'stable',
+              containerType: 'size',
+              containerName: 'planner-analytics',
             }}
           >
             {/* Screen 1 — toolbar + dual Slope charts = one monitor */}
@@ -1582,14 +1554,14 @@ export function PlannerPage() {
               </Box>
             </Box>
 
-            {/* Screen 2 — At-risk panels = second full monitor */}
+            {/* Screen 2+3 — At-risk (1 page) then Period deviations (1 page, heatmap scrolls) */}
             {panel && monitoring && planForMonitoring ? (
               <Box
                 ref={atRiskScreenRef}
                 data-testid="planner-screen-atrisk"
                 sx={{
                   flex: '0 0 auto',
-                  height: { md: '100%' },
+                  height: 'auto',
                   minHeight: { xs: 360, md: '100%' },
                   boxSizing: 'border-box',
                   pb: 1,
@@ -1599,14 +1571,19 @@ export function PlannerPage() {
                   testId="planner-at-risk-sheet"
                   onboardingId="planner-at-risk"
                   plan={planForMonitoring}
+                  heatmapPlan={planForHeatmap ?? undefined}
                   approvedPlan={approvedPlan}
                   baselineRows={baselineRows}
                   panel={panel}
                   insights={monitoring}
-                  asOfOptions={planForMonitoring.chain_trajectory.map((m) => ({
-                    year: m.year,
-                    month: m.month,
-                  }))}
+                  asOfOptions={
+                    monitoringAsOfOptions.length > 0
+                      ? monitoringAsOfOptions
+                      : planForMonitoring.chain_trajectory.map((m) => ({
+                          year: m.year,
+                          month: m.month,
+                        }))
+                  }
                   onAsOfChange={(year, month) => {
                     setAsOfYear(year);
                     setAsOfMonth(month);
@@ -1617,6 +1594,9 @@ export function PlannerPage() {
                   onApplyLiftBehind={() => handleApplyStoreMix('lift_behind')}
                   onApplyUnreachable={(storeId) => openStoreInspect(storeId)}
                   liftBehindDisabled={!canApplyStoreMix}
+                  planningYear={planningYear}
+                  eoyForecast={slopeSimulation?.network.projected_network_mean_eoy ?? null}
+                  networkTarget={target}
                 />
               </Box>
             ) : null}
@@ -1697,6 +1677,28 @@ export function PlannerPage() {
             </Box>
           </Box>
         )}
+      <Snackbar
+        open={mixNote != null}
+        autoHideDuration={12000}
+        onClose={(_, reason) => {
+          if (reason === 'clickaway') {
+            return;
+          }
+          setMixNote(null);
+        }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        data-testid="planner-action-snackbar"
+      >
+        <Alert
+          severity="info"
+          variant="filled"
+          onClose={() => setMixNote(null)}
+          sx={{ width: '100%', maxWidth: 560, alignItems: 'center' }}
+          data-testid="planner-action-note"
+        >
+          {mixNote}
+        </Alert>
+      </Snackbar>
     </PlannerPageShell>
   );
 }

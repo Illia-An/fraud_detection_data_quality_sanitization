@@ -44,6 +44,38 @@ export function cumulativeStartForPlanningYear(planningYear: number): YearMonthR
 }
 
 /**
+ * as-of for POST /simulation (SPEC-M002 D-M002-2).
+ * Must be ≤ Dec(planningYear) — never a plan-horizon month after year-end
+ * (e.g. chain_trajectory[0] after a Dec reference causes API 422).
+ */
+export function slopeAsOfForPlanningYear(
+  refs: readonly YearMonthRef[],
+  planningYear: number,
+  preferred?: YearMonthRef | null,
+): YearMonthRef | null {
+  const lastFact = lastFactOnOrBeforePlanningYear(refs, planningYear);
+  if (lastFact == null) {
+    return null;
+  }
+  if (preferred == null) {
+    return lastFact;
+  }
+  const afterYearEnd =
+    preferred.year > planningYear ||
+    (preferred.year === planningYear && preferred.month > 12);
+  const afterLastFact =
+    preferred.year > lastFact.year ||
+    (preferred.year === lastFact.year && preferred.month > lastFact.month);
+  const beforeCumulativeStart =
+    preferred.year < planningYear ||
+    (preferred.year === planningYear && preferred.month < 1);
+  if (afterYearEnd || afterLastFact || beforeCumulativeStart) {
+    return lastFact;
+  }
+  return preferred;
+}
+
+/**
  * Prefer max year in refs; else `fallbackYear` (e.g. calendar year).
  */
 export function defaultPlanningYear(

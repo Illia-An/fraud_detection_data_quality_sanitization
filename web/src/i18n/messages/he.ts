@@ -242,6 +242,7 @@ export const he: Record<MessageKey, string> = {
   'planner.cleansed.section': 'חתך נתונים מנוקה',
   'planner.cleansed.summary':
     '{stores} סניפים · {rows} שורות חודש · עובדה אחרונה {lastFact} · תקופת מקור {period}',
+  'planner.cleansed.adoptedAt': 'עדכון אחרון: {when}',
   'planner.cleansed.missing':
     'אין פאנל מנוקה בסשן. הרץ סניטציה ואז חזור לכאן.',
   'planner.cleansed.stale':
@@ -264,7 +265,8 @@ export const he: Record<MessageKey, string> = {
   'planner.target': 'יעד (%)',
   'planner.horizon': 'אופק (חודשים)',
   'planner.targetHint': '0–100',
-  'planner.horizonHint': '1–12 חודשים',
+  'planner.horizonHint':
+    '1–12 חודשים · רק ל־Run equal-mean (Slope משתמש בדצמבר של שנת התכנון)',
   'planner.planningYear': 'שנת תכנון',
   'planner.planningYearHint':
     'האופק מסתיים בדצמבר של שנה זו · as-of / בסיס Run = עובדה אחרונה {lastFact}',
@@ -329,7 +331,7 @@ export const he: Record<MessageKey, string> = {
   'planner.versions.no': 'לא',
   'planner.unreachableChip': '{count} סניפים: יעדים מרומזים לא ריאליים',
   'planner.unreachableChipTip':
-    'לא אותו דבר כמו Ahead/Behind או תחזית סוף שנה מול יעד הרשת. לסניפים אלה נדרשת צמיחה מעל קצב היסטורי ריאלי כדי להגיע ליעד המרומז. לחצו ל־Inspect ולהחלת יעד מוצע.',
+    'לא אותו דבר כמו Ahead/Behind או EOY רשת מול יעד. סניפים אלה דורשים צמיחה מעל תקרת היסטוריה או מעל 100% חודשי כדי להגיע ליעד המרומז. End plan החודשי מוגבל ל־100%. לחצו ל־Inspect ולהחלת יעד מוצע.',
   'planner.unreachable.title': 'יעד מרומז לסניף עלול להיות בלתי ניתן להשגה',
   'planner.unreachable.body':
     'יעד מוצע לסניף {implied}% → {suggested}%. הסימולציה תחושב מחדש עם התאמה מוגבלת (ללא שמירת תוכנית).',
@@ -386,6 +388,9 @@ export const he: Record<MessageKey, string> = {
   'planner.slope.eoySim': 'תחזית EOY {value}%',
   'planner.slope.eoyTarget': 'יעד {value}%',
   'planner.slope.endPlan': 'סוף תוכנית {value}%',
+  'planner.slope.endPlanCapped': 'סוף תוכנית {value}% (מוגבל ל־100%)',
+  'planner.slope.endPlanCappedTip':
+    'בלי תקרה נדרשו ~{raw}% בחודש כדי להגיע ליעד המצטבר בחודשים שנותרו — הוגבל ל־100% (כמו ה־solver). ראו שבב unreachable הצהוב לסניפים מעל תקרת היסטוריה/100%.',
   'planner.slope.yearHistory': 'היסטוריה {year}',
   'planner.slope.yearPlanning': 'שנת תכנון {year}',
   'planner.slope.statusHint':
@@ -482,7 +487,10 @@ export const he: Record<MessageKey, string> = {
   'planner.deviations.disclosure': 'סטיות תקופה ומטריצת יעדים',
   'planner.deviations.periodHint': 'תוכנית רשת מול עובדה מנוקה לפי חודש (אותן תוויות כמו Slope).',
   'planner.deviations.matrixTitle': 'ציוני תוכנית סניף × חודש',
-  'planner.drivers.hint': 'לחצו על תא Δ רשת כדי לראות אילו סניפים הובילו את החודש.',
+  'planner.deviations.matrixHint':
+    'תוכנית history-cum S1–S4 (אותו גרעין כמו Slope / Inspect). Plan As-Of ב־At-risk נשאר על monthly_target של ה־solver.',
+  'planner.drivers.hint':
+    'לחצו על תא Δ עם קו תחתון (fact − plan) כדי לפתוח מניעי סניפים לאותו חודש.',
   'planner.drivers.title': 'מניעי פער · {month}',
   'planner.drivers.networkDelta': 'Δ רשת {delta} נק׳ (ממוצע משקל שווה)',
   'planner.drivers.emptyNoActual': 'אין עובדות מנוקות לחודש זה — אין מה לייחס.',
@@ -508,15 +516,22 @@ export const he: Record<MessageKey, string> = {
   'planner.reco.inspectBehind.title': 'סניף #{storeId} מאחורי התוכנית',
   'planner.reco.inspectBehind.body':
     'פער {gap} נק׳ ב־as-of. Inspect לכוונון Estimate / מסלול לסוף שנה.',
-  'planner.reco.holdAhead.title': 'סניף #{storeId} לפני — שמרו על המסלול',
+  'planner.reco.holdAhead.title': 'סניף #{storeId} לפני — עודף זמין',
   'planner.reco.holdAhead.body':
-    'יתרון {lead} נק׳. קצירה רק דרך Lift behind; הימנעו מ־clawback בלי Save חדש.',
+    'יתרון {lead} נק׳. Apply מחלק עודף לסניפים מאחור (טיוטה בלבד); או שמרו על המסלול עד Save.',
+  'planner.reco.statusQuo.title': 'תחזית אם לא משנים',
+  'planner.reco.statusQuo.body':
+    'תחזית סוף שנה {eoy}% מול יעד רשת {target}%. פער {gap} נק׳ במסלול הנוכחי.',
   'planner.reco.consequence.draft':
     'השלכה: Apply מעדכן רק את טיוטת הסשן — גרסאות תוכנית קפואות נשארות ללא שינוי עד Save Plan.',
   'planner.reco.consequence.inspect':
     'השלכה: Inspect פותח sandbox; Apply שם מעדכן סימולציית טיוטה, לא את ה־baseline השמור.',
   'planner.reco.consequence.version':
     'השלכה: החזקת ahead שומרת על הטיוטה הנוכחית; נדרש Save Plan חדש להקפאת עריכה מאוחרת.',
+  'planner.deviations.filterKpi': 'KPI: {kpi}',
+  'planner.deviations.filterYear': 'שנה: {year}',
+  'planner.deviations.filterStore': 'סינון סניפים',
+  'planner.deviations.filterStoreHint': 'הקלידו מזהה סניף לצמצום שורות במפת החום (ריק = הכל)',
 
   'planner.block.noBaseline': 'הרץ סניטציה קודם לבניית בסיס Q10012 מנוקה.',
   'planner.block.noStores': 'אין סניפים בחודש הייחוס שנבחר — בחר תקופה אחרת.',
@@ -585,6 +600,11 @@ export const he: Record<MessageKey, string> = {
     'פער = fact − plan ב־as-of ({asOf}). ימין: תמהיל + המלצות EOY. פתחו סטיות תקופה למניעים.',
   'planner.atRisk.empty': 'אין סניפים שתואמים למסנן.',
   'planner.atRisk.inspect': 'בדיקה',
+  'planner.atRisk.noFactsForAsOf':
+    'אין עובדות מנוקות ל־{asOf}. כל הסניפים מציגים No actual — צפוי עד שיופיע החודש.',
+  'planner.atRisk.noFactsForAsOfWithLast':
+    'אין עובדות מנוקות ל־{asOf}. כל הסניפים מציגים No actual — צפוי עד שיופיע החודש. עובדה אחרונה: {lastFact}.',
+  'planner.atRisk.useLastFact': 'השתמש ב־{lastFact}',
 
   'planner.storePage.back': 'חזרה למתכנן',
   'planner.storePage.title': 'סניף #{id}',

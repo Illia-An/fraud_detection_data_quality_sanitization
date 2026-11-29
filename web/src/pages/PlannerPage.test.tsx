@@ -95,13 +95,15 @@ describe('PlannerPage Phase A', () => {
     renderPlanner();
     expect(screen.getByRole('button', { name: /Run simulation/i })).toBeEnabled();
     expect(screen.getByTestId('planner-cleansed-slice-bar')).toBeInTheDocument();
+    expect(screen.getByTestId('planner-cleansed-adopted-at')).toBeInTheDocument();
     expect(screen.getByTestId('planner-cleansed-refresh')).toBeInTheDocument();
     expect(screen.getByLabelText(/Target/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Horizon \(months\)/i)).toBeInTheDocument();
     expect(screen.getByTestId('planner-planning-year-select')).toBeInTheDocument();
     expect(screen.getByTestId('planner-reference-month-advanced')).not.toBeVisible();
+    expect(screen.getByTestId('planner-horizon-advanced')).not.toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Advanced controls/i }));
     expect(screen.getByTestId('planner-reference-month-advanced')).toBeVisible();
+    expect(screen.getByTestId('planner-horizon-advanced')).toBeVisible();
     expect(screen.getByTestId('planner-allocation-mode')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Export & download/i }));
     expect(screen.getByRole('button', { name: /Export CSV/i })).toBeDisabled();

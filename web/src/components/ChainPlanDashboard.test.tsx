@@ -29,5 +29,7 @@ describe('ChainPlanDashboard', () => {
     expect(screen.getByText(/EOY plan/i)).toBeInTheDocument();
     expect(screen.getByText(/short/i)).toBeInTheDocument();
     expect(screen.getByText(/facts 1\/2/i)).toBeInTheDocument();
+    expect(screen.getByTestId('chain-plan-cum-plan')).toBeInTheDocument();
+    expect(screen.getByTestId('chain-plan-cum-fact')).toBeInTheDocument();
   });
 });

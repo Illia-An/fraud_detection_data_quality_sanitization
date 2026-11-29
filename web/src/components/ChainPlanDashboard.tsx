@@ -40,6 +40,20 @@ function formatDelta(value: number | null): string {
   return `${sign}${value.toFixed(1)}`;
 }
 
+/** Running equal-weight mean of monthly values (skip nulls for fact series). */
+function runningMeans(values: readonly (number | null)[]): (number | null)[] {
+  let sum = 0;
+  let n = 0;
+  return values.map((v) => {
+    if (v == null || Number.isNaN(v)) {
+      return n === 0 ? null : sum / n;
+    }
+    sum += v;
+    n += 1;
+    return sum / n;
+  });
+}
+
 export function ChainPlanDashboard({
   months,
   referenceLabel,
@@ -60,6 +74,8 @@ export function ChainPlanDashboard({
   const last = months[months.length - 1];
   const gapToTarget = last.estimate - target;
   const monthsWithActual = months.filter((m) => m.actual != null).length;
+  const cumPlan = runningMeans(months.map((m) => m.estimate));
+  const cumFact = runningMeans(months.map((m) => m.actual));
 
   return (
     <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }} data-testid="chain-plan-dashboard">
@@ -117,6 +133,28 @@ export function ChainPlanDashboard({
                 </TableCell>
               ))}
             </TableRow>
+            <TableRow data-testid="chain-plan-cum-plan">
+              <TableCell sx={{ fontWeight: 600 }}>Cum plan</TableCell>
+              {cumPlan.map((value, index) => (
+                <TableCell
+                  key={`cp-${periodLabel(months[index].year, months[index].month)}`}
+                  align="center"
+                >
+                  {formatPct(value)}
+                </TableCell>
+              ))}
+            </TableRow>
+            <TableRow data-testid="chain-plan-cum-fact">
+              <TableCell sx={{ fontWeight: 600 }}>Cum fact</TableCell>
+              {cumFact.map((value, index) => (
+                <TableCell
+                  key={`cf-${periodLabel(months[index].year, months[index].month)}`}
+                  align="center"
+                >
+                  {formatPct(value)}
+                </TableCell>
+              ))}
+            </TableRow>
             <TableRow>
               <TableCell sx={{ fontWeight: 600 }}>Δ fact − plan</TableCell>
               {months.map((month) => {
@@ -143,13 +181,18 @@ export function ChainPlanDashboard({
                       <ButtonBase
                         onClick={() => onSelectMonth(month.year, month.month)}
                         data-testid={`chain-plan-delta-${periodLabel(month.year, month.month)}`}
+                        title="Show store drivers for this month"
                         sx={{
                           width: '100%',
                           py: 0.75,
                           px: 0.5,
                           fontSize: 'inherit',
-                          fontWeight: 600,
+                          fontWeight: 700,
                           color: 'inherit',
+                          textDecoration: 'underline',
+                          textUnderlineOffset: 2,
+                          borderRadius: 0.5,
+                          '&:hover': { bgcolor: 'action.hover' },
                         }}
                       >
                         {label}
@@ -170,6 +213,7 @@ export function ChainPlanDashboard({
           ? `on path ${gapToTarget >= 0 ? '+' : ''}${gapToTarget.toFixed(1)} pp`
           : `short ${gapToTarget.toFixed(1)} pp`}
         ) · facts {monthsWithActual}/{months.length}
+        {onSelectMonth ? ' · click underlined Δ for store drivers' : ''}
       </Typography>
     </Stack>
   );

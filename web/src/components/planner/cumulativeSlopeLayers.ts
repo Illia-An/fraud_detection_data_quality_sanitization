@@ -33,18 +33,18 @@ export interface SlopeCutover {
 /** Shared plot series for network Hero and store Inspect Slope panels. */
 export interface CumulativeSlopePlotLayers {
   labels: string[];
-  /** Monthly Plan = decomposition of planCumYs (normative path to target). */
+  /** Monthly Plan = invert of history-cum Plan path (S3). */
   planYs: (number | null)[];
-  /** Cumulative Plan — linear history-cum path from cum-as-of to target. */
+  /** Cumulative Plan — linear history-cum path from cum-as-of to target (S2). */
   planCumYs: (number | null)[];
   /** Actual monthly (null after as-of). */
   actualYs: (number | null)[];
-  /** Simulation monthly after as-of. */
+  /** Simulation monthly after as-of (parallel to Plan, not Plan). */
   simYs: (number | null)[];
-  /** Continuous cumulative actual∥sim from data start (context). */
+  /** Continuous cumulative actual∥sim from data start — fair compare vs planCumYs. */
   cumActualSimYs: (number | null)[];
   /**
-   * Planning-year YTD cumulative of stitched actual∥sim — fair compare vs planCumYs.
+   * Planning-year YTD cumulative of stitched actual∥sim (opt-in series).
    * Null before planning_year-01.
    */
   cumActualSimYtdYs: (number | null)[];
@@ -60,6 +60,10 @@ export interface CumulativeSlopePlotLayers {
   cutover: SlopeCutover;
   /** First label month (often cumulative_start, e.g. 2025-01). */
   spineStart: YearMonth;
+  /** Post-handoff monthlies were clamped to ≤100%. */
+  planMonthlyCapped: boolean;
+  /** Highest uncapped monthly before clamp (for warning copy). */
+  maxRawPlanMonthly: number | null;
 }
 
 /** Value at a category label, or null. */
@@ -314,9 +318,66 @@ export function buildPlanningYearCumYs(
   });
 }
 
+/** Metric % floor/ceiling — matches backend cumulative_slope Config.ceiling. */
+export const METRIC_SCORE_FLOOR = 0;
+export const METRIC_SCORE_CEILING = 100;
+
+export function clampMetricScore(value: number): number {
+  return Math.min(METRIC_SCORE_CEILING, Math.max(METRIC_SCORE_FLOOR, value));
+}
+
+/**
+ * Cap post-handoff monthlies at [0, 100] and rebuild cumulative running mean.
+ * Short horizons that needed >100% monthlies become capped + `capped=true`.
+ */
+export function applyCeilingToPlanPair(
+  planYs: (number | null)[],
+  planCumYs: (number | null)[],
+  handoffIdx: number,
+  startCum: number,
+  startCount: number,
+): { capped: boolean; maxRawMonthly: number | null } {
+  let capped = false;
+  let maxRawMonthly: number | null = null;
+  let sum: number;
+  let count: number;
+  let start: number;
+  if (handoffIdx >= 0) {
+    const n0 = Math.max(1, startCount);
+    sum = startCum * n0;
+    count = n0;
+    start = handoffIdx + 1;
+  } else {
+    // No handoff: rebuild cum from clamped monthlies alone.
+    sum = 0;
+    count = 0;
+    start = 0;
+  }
+  for (let i = start; i < planYs.length; i += 1) {
+    const raw = planYs[i];
+    if (raw == null || !Number.isFinite(raw)) {
+      continue;
+    }
+    maxRawMonthly = maxRawMonthly == null ? raw : Math.max(maxRawMonthly, raw);
+    const next = clampMetricScore(raw);
+    if (Math.abs(next - raw) > 1e-9) {
+      capped = true;
+    }
+    planYs[i] = next;
+    sum += next;
+    count += 1;
+    planCumYs[i] = Math.round((sum / count) * 100) / 100;
+  }
+  return { capped, maxRawMonthly };
+}
+
 export interface HistoryCumLinearPlanPair {
   planYs: (number | null)[];
   planCumYs: (number | null)[];
+  /** True when at least one post-handoff monthly was clamped to ≤100%. */
+  monthlyCapped: boolean;
+  /** Highest uncapped monthly before clamp (null if no horizon monthlies). */
+  maxRawMonthly: number | null;
 }
 
 /** @deprecated alias — Plan is history-cum grain now. */
@@ -356,7 +417,7 @@ export function buildHistoryCumLinearPlan(
   if (handoffIdx >= 0) {
     const startCum = historyCumYs[handoffIdx];
     if (startCum == null || !Number.isFinite(startCum)) {
-      return { planYs, planCumYs };
+      return { planYs, planCumYs, monthlyCapped: false, maxRawMonthly: null };
     }
     let startCount = 0;
     for (let i = 0; i <= handoffIdx; i += 1) {
@@ -374,7 +435,7 @@ export function buildHistoryCumLinearPlan(
       horizonIdxs.push(i);
     }
     if (horizonIdxs.length === 0) {
-      return { planYs, planCumYs };
+      return { planYs, planCumYs, monthlyCapped: false, maxRawMonthly: null };
     }
     const path = linearCumulativePathToTarget(startCum, target, horizonIdxs.length);
     const monthlies = monthlyFromCumulativePath(startCum, startCount, path);
@@ -383,12 +444,19 @@ export function buildHistoryCumLinearPlan(
       planYs[idx] = monthlies[k]!;
       planCumYs[idx] = path[k]!;
     }
-    return { planYs, planCumYs };
+    const { capped, maxRawMonthly } = applyCeilingToPlanPair(
+      planYs,
+      planCumYs,
+      handoffIdx,
+      startCum,
+      startCount,
+    );
+    return { planYs, planCumYs, monthlyCapped: capped, maxRawMonthly };
   }
 
   // No plotted fact: path over full spine through Dec planning year from fallback.
   if (horizonEndIdx < 0) {
-    return { planYs, planCumYs };
+    return { planYs, planCumYs, monthlyCapped: false, maxRawMonthly: null };
   }
   const horizonIdxs = Array.from({ length: horizonEndIdx + 1 }, (_, i) => i);
   const path = linearCumulativePathToTarget(entryFallback, target, horizonIdxs.length);
@@ -402,7 +470,14 @@ export function buildHistoryCumLinearPlan(
       planCumYs[horizonIdxs[k + 1]!] = path[k + 1]!;
     }
   }
-  return { planYs, planCumYs };
+  const { capped, maxRawMonthly } = applyCeilingToPlanPair(
+    planYs,
+    planCumYs,
+    -1,
+    entryFallback,
+    1,
+  );
+  return { planYs, planCumYs, monthlyCapped: capped, maxRawMonthly };
 }
 
 /** @deprecated use {@link buildHistoryCumLinearPlan}. */
@@ -457,7 +532,8 @@ export function buildNetworkCumulativeSlopeLayers(
     networkStitchedMonth(sim.stores, ym, asOfYm),
   );
   const cutover = resolveSlopeCutover(labels, actualYs, asOfLabel);
-  const { planYs, planCumYs } = buildHistoryCumLinearPlan(
+  // S1–S3: history cum → linear path to target → monthly invert (+ ≤100% clamp).
+  const { planYs, planCumYs, monthlyCapped, maxRawMonthly } = buildHistoryCumLinearPlan(
     spine,
     sim.planning_year,
     actualYs,
@@ -467,6 +543,7 @@ export function buildNetworkCumulativeSlopeLayers(
     sim.network.network_mean_as_of,
   );
   const required = buildRequiredFromDataStart(
+
     spine,
     actualYs,
     spineStart,
@@ -489,6 +566,8 @@ export function buildNetworkCumulativeSlopeLayers(
     cutover,
     planningYear: sim.planning_year,
     spineStart,
+    planMonthlyCapped: monthlyCapped,
+    maxRawPlanMonthly: maxRawMonthly,
   };
 }
 
@@ -523,8 +602,8 @@ export function getStoreBoostGlance(
 }
 
 /**
- * Network Plan (steps 1–3) then allocate to every store (step 4).
- * Store Inspect Plan is the allocated series — not an independent linear-to-implied path.
+ * S4: network monthly Plan → allocate to stores → store history-cum Plan.
+ * Store Inspect Plan is this allocated series (not solver monthly_target).
  */
 export function buildAllocatedStorePlans(
   sim: SimulationResponse,
@@ -613,7 +692,7 @@ export function buildAllocatedStorePlans(
 export function buildStoreCumulativeSlopeLayers(
   sim: SimulationResponse,
   storeId: number,
-  /** When set (Slope pin draft), use this store plan instead of fresh allocate. */
+  /** When set (Slope pin draft), use this store plan instead of fresh S4 allocate. */
   storePlanOverride?: { planYs: (number | null)[]; planCumYs: (number | null)[] } | null,
 ): CumulativeSlopeStoreLayers | null {
   const store = sim.stores.find((s) => s.store_id === storeId);
@@ -641,9 +720,29 @@ export function buildStoreCumulativeSlopeLayers(
   const cutover = resolveSlopeCutover(labels, actualYs, asOfLabel);
   const allocated = storePlanOverride ? null : buildAllocatedStorePlans(sim);
   const storePlan = storePlanOverride ?? allocated?.byStore.get(storeId);
-  const planYs = storePlan?.planYs ?? Array.from({ length: labels.length }, () => null);
-  const planCumYs =
-    storePlan?.planCumYs ?? Array.from({ length: labels.length }, () => null);
+  const planYs = [...(storePlan?.planYs ?? Array.from({ length: labels.length }, () => null))];
+  const planCumYs = [
+    ...(storePlan?.planCumYs ?? Array.from({ length: labels.length }, () => null)),
+  ];
+  const handoffIdx = cutover.factEndIndex;
+  let startCount = 0;
+  for (let i = 0; i <= handoffIdx; i += 1) {
+    if (actualYs[i] != null) {
+      startCount += 1;
+    }
+  }
+  const startCum =
+    handoffIdx >= 0 && planCumYs[handoffIdx] != null
+      ? planCumYs[handoffIdx]!
+      : sim.network.network_mean_as_of;
+  const { capped: planMonthlyCapped, maxRawMonthly: maxRawPlanMonthly } =
+    applyCeilingToPlanPair(
+      planYs,
+      planCumYs,
+      handoffIdx,
+      startCum,
+      Math.max(1, startCount),
+    );
   const networkTarget = sim.network.network_target;
   const required = buildRequiredFromDataStart(
     spine,
@@ -670,5 +769,7 @@ export function buildStoreCumulativeSlopeLayers(
     gapToMean: store.gap_to_mean,
     slope: store.slope,
     spineStart,
+    planMonthlyCapped,
+    maxRawPlanMonthly,
   };
 }

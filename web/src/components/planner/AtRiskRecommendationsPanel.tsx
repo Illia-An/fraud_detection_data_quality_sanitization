@@ -19,6 +19,9 @@ export interface AtRiskRecommendationsPanelProps {
   onApplyUnreachable?: (storeId: number) => void;
   liftBehindDisabled?: boolean;
   unreachablePending?: boolean;
+  /** Live Slope EOY forecast for status-quo card. */
+  eoyForecast?: number | null;
+  networkTarget?: number | null;
 }
 
 export function AtRiskRecommendationsPanel({
@@ -29,11 +32,13 @@ export function AtRiskRecommendationsPanel({
   onApplyUnreachable,
   liftBehindDisabled = false,
   unreachablePending = false,
+  eoyForecast = null,
+  networkTarget = null,
 }: AtRiskRecommendationsPanelProps) {
   const t = useT();
   const recommendations = useMemo(
-    () => buildEoyRecommendations(insights, unreachable),
-    [insights, unreachable],
+    () => buildEoyRecommendations(insights, unreachable, { eoyForecast, networkTarget }),
+    [insights, unreachable, eoyForecast, networkTarget],
   );
 
   const applyLabel = (rec: EoyRecommendation): string => {

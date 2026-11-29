@@ -44,7 +44,7 @@ const panel = {
 };
 
 describe('PlannerDeviationsDisclosure', () => {
-  it('keeps matrix collapsed until expanded, then shows period + heatmap', () => {
+  it('opens expanded by default with period + scrollable heatmap', () => {
     render(
       <ThemeProvider theme={appTheme}>
         <PlannerDeviationsDisclosure
@@ -62,11 +62,9 @@ describe('PlannerDeviationsDisclosure', () => {
     );
 
     expect(screen.getByTestId('planner-deviations-disclosure')).toBeInTheDocument();
-    expect(screen.queryByTestId('chain-plan-dashboard')).not.toBeVisible();
-
-    fireEvent.click(screen.getByRole('button', { name: /Period deviations/i }));
     expect(screen.getByTestId('chain-plan-dashboard')).toBeVisible();
     expect(screen.getByTestId('projection-heatmap')).toBeVisible();
+    expect(screen.getByTestId('projection-heatmap-scroll')).toBeInTheDocument();
     expect(screen.getAllByText("Apr '25").length).toBeGreaterThanOrEqual(2);
   });
 
@@ -85,7 +83,6 @@ describe('PlannerDeviationsDisclosure', () => {
       </ThemeProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Period deviations/i }));
     fireEvent.click(screen.getByTestId('chain-plan-delta-2025-04'));
     expect(screen.getByTestId('planner-gap-drivers-list')).toBeInTheDocument();
     expect(screen.getByTestId('planner-gap-driver-20')).toBeInTheDocument();

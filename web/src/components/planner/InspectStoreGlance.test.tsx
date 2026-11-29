@@ -87,11 +87,11 @@ describe('InspectStoreGlance', () => {
     expect(screen.getByText('+14.0 pp')).toBeInTheDocument();
   });
 
-  it('aligns Fact As-Of to slope last-fact month and shows EOY forecast', () => {
+  it('prefers At-risk monitoring fact/plan/gap over slope align (which mirrors actual)', () => {
     const slopeAlign: InspectSlopeAlign = {
       factMonth: '2025-12',
       fact: 58,
-      planAtFact: 60,
+      planAtFact: 58,
       planEndMonthly: 72,
       eoyPlanCumulative: 68,
       eoyForecastCumulative: 64.2,
@@ -110,15 +110,55 @@ describe('InspectStoreGlance', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByText('Fact (2025-12)')).toBeInTheDocument();
-    expect(screen.getByText('Plan (2025-12)')).toBeInTheDocument();
-    expect(screen.getByText('58.0%')).toBeInTheDocument();
+    expect(screen.getByText(/Fact \(2025-04\)/i)).toBeInTheDocument();
+    expect(screen.getByText('66.0%')).toBeInTheDocument();
+    expect(screen.getAllByText('68.0%').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('−2.0 pp')).toBeInTheDocument();
     expect(screen.getByText('Baseline → End')).toBeInTheDocument();
     expect(screen.getByText('65.0% → 72.0%')).toBeInTheDocument();
     expect(screen.getByText('EOY plan')).toBeInTheDocument();
-    expect(screen.getByText('68.0%')).toBeInTheDocument();
     expect(screen.getByText('EOY forecast')).toBeInTheDocument();
     expect(screen.getByText('64.2%')).toBeInTheDocument();
-    expect(screen.queryByText(/Store snapshot/i)).not.toBeInTheDocument();
+  });
+
+  it('falls back to slope align when monitoring has no actual', () => {
+    const emptyMonitor: PlanMonitoringInsights = {
+      ...insights,
+      stores: [
+        {
+          store_id: 10,
+          signal: 'insufficient_history',
+          planned: null,
+          actual: null,
+          deviation: null,
+        },
+      ],
+      summary: { ahead: 0, on_plan: 0, behind: 0, insufficient: 1 },
+    };
+    const slopeAlign: InspectSlopeAlign = {
+      factMonth: '2025-12',
+      fact: 58,
+      planAtFact: 60,
+      planEndMonthly: 72,
+      eoyPlanCumulative: 68,
+      eoyForecastCumulative: 64.2,
+      declaredAsOfLabel: '2026-01',
+    };
+    render(
+      <ThemeProvider theme={appTheme}>
+        <InspectStoreGlance
+          plan={plan}
+          insights={emptyMonitor}
+          storeId={10}
+          baselineRows={[{ store_id: 10, five_percent: 65 }]}
+          draftLast={null}
+          slopeAlign={slopeAlign}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByText('Fact (2025-12)')).toBeInTheDocument();
+    expect(screen.getByText('58.0%')).toBeInTheDocument();
+    expect(screen.getByText('60.0%')).toBeInTheDocument();
   });
 });

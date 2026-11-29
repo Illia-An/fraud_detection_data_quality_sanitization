@@ -46,9 +46,24 @@ describe('buildEoyRecommendations', () => {
     expect(recs.some((r) => r.kind === 'unreachable')).toBe(true);
     expect(recs.some((r) => r.kind === 'lift_behind')).toBe(true);
     expect(recs.some((r) => r.kind === 'inspect_behind')).toBe(true);
+    const ahead = recs.find((r) => r.kind === 'hold_ahead');
+    expect(ahead?.applyAction).toBe('lift_behind');
     expect(recs.every((r) => r.consequenceKey.startsWith('planner.reco.consequence.'))).toBe(
       true,
     );
+  });
+
+  it('adds status-quo forecast when EOY + target provided', () => {
+    const insights = baseInsights({ ahead: 0, behind: 0, stores: [] });
+    const recs = buildEoyRecommendations(insights, [], {
+      eoyForecast: 73.2,
+      networkTarget: 75,
+    });
+    const status = recs.find((r) => r.kind === 'status_quo');
+    expect(status).toBeDefined();
+    expect(status?.params.eoy).toBe('73.2');
+    expect(status?.params.gap).toBe('-1.8');
+    expect(status?.applyAction).toBe('none');
   });
 
   it('caps list length', () => {

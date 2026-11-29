@@ -97,7 +97,15 @@ export function PlannerPlanVersionsPanel({
         </Typography>
       </AccordionSummary>
       <AccordionDetails sx={{ pt: 0 }}>
-        <Stack spacing={1}>
+        <Stack
+          spacing={1}
+          data-testid="planner-versions-scroll"
+          sx={{
+            maxHeight: { xs: 360, md: 480 },
+            overflowY: 'auto',
+            pr: 0.5,
+          }}
+        >
           {listQuery.isLoading ? (
             <Stack direction="row" spacing={1} alignItems="center">
               <CircularProgress size={14} />

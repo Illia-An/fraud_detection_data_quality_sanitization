@@ -15,6 +15,7 @@ describe('slope required legend wiring', () => {
     expect(SLOPE_CUMULATIVE_LEGEND.some((i) => i.id === 'requiredCumulative')).toBe(true);
     expect(SLOPE_MONTHLY_LEGEND.some((i) => i.id === 'requiredMonthly')).toBe(true);
     expect(SLOPE_CUMULATIVE_DEFAULT_HIDDEN).toContain('requiredCumulative');
+    expect(SLOPE_CUMULATIVE_DEFAULT_HIDDEN).toContain('cumActualSimYtd');
     expect(SLOPE_MONTHLY_DEFAULT_HIDDEN).toContain('requiredMonthly');
   });
 });

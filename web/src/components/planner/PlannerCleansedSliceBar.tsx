@@ -19,6 +19,8 @@ export interface PlannerCleansedSliceBarProps {
   summary: CleansedPanelSliceSummary | null;
   /** True when in-session processResult fingerprint differs from last adopted slice. */
   stale: boolean;
+  /** ISO timestamp when the current slice was last adopted / refreshed. */
+  adoptedAt?: string | null;
   onRefresh: () => void;
   /** Re-run Slope simulation with current facts + active plan version. */
   onResimulate?: () => void;
@@ -26,9 +28,18 @@ export interface PlannerCleansedSliceBarProps {
   resimulatePending?: boolean;
 }
 
+function formatAdoptedAt(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) {
+    return iso;
+  }
+  return d.toLocaleString();
+}
+
 export function PlannerCleansedSliceBar({
   summary,
   stale,
+  adoptedAt = null,
   onRefresh,
   onResimulate,
   canResimulate = false,
@@ -85,11 +96,21 @@ export function PlannerCleansedSliceBar({
             rows: String(summary.rowCount),
             lastFact: summary.lastFactLabel ?? '—',
             period:
-              summary.periodStart != null || summary.periodEnd != null
-                ? `${summary.periodStart ?? '…'} → ${summary.periodEnd ?? '…'}`
-                : '—',
+              summary.periodStart != null && summary.periodEnd != null
+                ? `${summary.periodStart} → ${summary.periodEnd}`
+                : (summary.lastFactLabel ?? '—'),
           })}
         </Typography>
+        {adoptedAt != null ? (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            data-testid="planner-cleansed-adopted-at"
+            sx={{ lineHeight: 1.35 }}
+          >
+            {t('planner.cleansed.adoptedAt', { when: formatAdoptedAt(adoptedAt) })}
+          </Typography>
+        ) : null}
         {stale ? (
           <Alert severity="warning" sx={{ py: 0.25 }} data-testid="planner-cleansed-slice-stale">
             {t('planner.cleansed.stale')}

@@ -5,6 +5,7 @@ import {
   cumulativeStartForPlanningYear,
   defaultPlanningYear,
   lastFactOnOrBeforePlanningYear,
+  slopeAsOfForPlanningYear,
 } from './planningYear';
 
 const refs = [
@@ -32,5 +33,18 @@ describe('planningYear helpers', () => {
 
   it('uses January of planning year as cumulative_start', () => {
     expect(cumulativeStartForPlanningYear(2026)).toEqual({ year: 2026, month: 1 });
+  });
+
+  it('clamps Slope as-of away from plan months after Dec(planning year)', () => {
+    expect(
+      slopeAsOfForPlanningYear(refs, 2025, { year: 2026, month: 1 }),
+    ).toEqual({ year: 2025, month: 12 });
+    expect(
+      slopeAsOfForPlanningYear(refs, 2025, { year: 2025, month: 6 }),
+    ).toEqual({ year: 2025, month: 6 });
+    expect(slopeAsOfForPlanningYear(refs, 2025, null)).toEqual({
+      year: 2025,
+      month: 12,
+    });
   });
 });

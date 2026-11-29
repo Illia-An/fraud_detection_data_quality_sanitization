@@ -100,11 +100,33 @@ export function InspectStoreGlance({
 
   const metrics = useMemo(() => {
     const baseline = baselineScore(baselineRows, storeId);
+    const endFromSlope = slopeAlign?.planEndMonthly ?? null;
+    const endFromPlan = planEndScore(plan, storeId);
+    const end = draftLast ?? endFromSlope ?? endFromPlan;
+
+    // Prefer At-risk monitoring (solver monthly_target vs cleansed fact) over Slope
+    // chart align — history-cum plan mirrors actual through cutover (gap always ~0).
+    if (monitor?.actual != null && monitor?.planned != null) {
+      const liftToEnd =
+        end != null ? Math.round((end - monitor.actual) * 100) / 100 : null;
+      return {
+        factMonth: monitoringAsOfLabel,
+        fact: monitor.actual,
+        planAtAsOf: monitor.planned,
+        gapPp: monitor.deviation,
+        baseline,
+        end,
+        liftToEnd,
+        eoyForecast: slopeAlign?.eoyForecastCumulative ?? null,
+        eoyPlanCum: slopeAlign?.eoyPlanCumulative ?? null,
+        aligned: slopeAlign != null,
+      };
+    }
+
     if (slopeAlign != null && slopeAlign.factMonth != null) {
       const fact = slopeAlign.fact;
       const planAtAsOf = slopeAlign.planAtFact;
       const gapPp = directionAwareDeviation(fact, planAtAsOf, plan.direction);
-      const end = draftLast ?? slopeAlign.planEndMonthly;
       const liftToEnd =
         fact != null && end != null ? Math.round((end - fact) * 100) / 100 : null;
       return {
@@ -120,11 +142,10 @@ export function InspectStoreGlance({
         aligned: true as const,
       };
     }
+
     const fact = monitor?.actual ?? null;
     const planAtAsOf = monitor?.planned ?? null;
     const gapPp = monitor?.deviation ?? null;
-    const endFromPlan = planEndScore(plan, storeId);
-    const end = draftLast ?? endFromPlan;
     const liftToEnd =
       fact != null && end != null ? Math.round((end - fact) * 100) / 100 : null;
     return {
