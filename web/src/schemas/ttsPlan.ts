@@ -32,6 +32,8 @@ export const ttsPlanParamsSchema = z.object({
   priority_power: z.number().min(0.1).default(1),
   max_monthly_improve: z.number().min(0.01).default(TTS_PLAN_DEFAULT_MAX_MONTHLY),
   growth_factor: z.number().min(0).max(1).default(0.5),
+  /** Survey-only historical mode; TTS keeps linear equal-weight. */
+  allocation_mode: z.enum(['linear', 'historical']).default('linear'),
 });
 
 export type TtsPlanParams = z.output<typeof ttsPlanParamsSchema>;

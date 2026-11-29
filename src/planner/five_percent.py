@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from collections.abc import Mapping, Sequence
+
 from planner.allocate import allocate_plan
+from planner.historical_weights import AllocationMode
 from planner.plan_types import MonthScore, StoreProjection
 from planner.schedule import add_calendar_months, trajectory_weights
 
@@ -52,11 +55,14 @@ def plan_five_percent(
     reference_month: int,
     floor: float = 0.0,
     ceiling: float = 100.0,
+    allocation_mode: AllocationMode = "historical",
+    store_history: Mapping[int, Sequence[float]] | None = None,
 ) -> FivePercentPlanResult:
     """Allocate store×month score improvements toward a chain target.
 
     Baseline values are cleansed five_percent at the reference month.
-    Equal store weights (product lock: no volume influence yet).
+    ``allocation_mode=historical`` weights stores by mean |MoM|; thin history
+    and ``linear`` use equal weights (no volume influence).
     """
     result = allocate_plan(
         baseline=baseline,
@@ -74,6 +80,8 @@ def plan_five_percent(
         reference_month=reference_month,
         floor=floor,
         ceiling=ceiling,
+        allocation_mode=allocation_mode,
+        store_history=store_history,
     )
     return FivePercentPlanResult(
         metric_id=result.metric_id,

@@ -250,6 +250,23 @@ export const en = {
   'planner.section.allocator': 'Manual levers',
   'planner.section.advancedControls': 'Advanced controls',
   'planner.exportDisclosure': 'Export & download',
+  'planner.cleansed.section': 'Cleansed data slice',
+  'planner.cleansed.summary':
+    '{stores} stores · {rows} month-rows · last fact {lastFact} · source period {period}',
+  'planner.cleansed.adoptedAt': 'Last update: {when}',
+  'planner.cleansed.missing':
+    'No cleansed panel in session. Run Sanitization first, then return here.',
+  'planner.cleansed.stale':
+    'Sanitization panel changed since you last adopted it. Refresh to use the new cleansed slice (clears live Slope simulation).',
+  'planner.cleansed.refresh': 'Refresh panel',
+  'planner.cleansed.resimulate': 'Re-simulate Slope',
+  'planner.cleansed.resimulating': 'Re-simulating…',
+  'planner.cleansed.openSanitization': 'Sanitization',
+  'planner.cleansed.refreshed': 'Cleansed panel adopted. Run simulation to refresh Slope.',
+  'planner.cleansed.resimOk': 'Slope simulation updated from the latest cleansed facts.',
+  'planner.cleansed.resimFailed': 'Could not re-simulate Slope. Check the API and try again.',
+  'planner.cleansed.resimNeedRun':
+    'Panel adopted. Run a plan simulation first (or set target) before Re-simulate.',
   'planner.current': 'Current:',
   'planner.currentHint':
     'Equal mean of cleansed store scores at the reference month (not Final over the whole period)',
@@ -259,14 +276,25 @@ export const en = {
   'planner.target': 'Target (%)',
   'planner.horizon': 'Horizon (months)',
   'planner.targetHint': '0–100',
-  'planner.horizonHint': '1–12 months',
+  'planner.horizonHint':
+    '1–12 months · legacy equal-mean Run only (Slope uses Dec of planning year)',
+  'planner.planningYear': 'Planning year',
+  'planner.planningYearHint':
+    'Horizon ends Dec of this year · as-of / Run baseline = last fact {lastFact}',
   'planner.referenceMonth': 'Reference month',
   'planner.referenceMonthHint': 'Plan baseline month · each store weighted equally',
+  'planner.referenceMonthAdvancedHint':
+    'Optional override for legacy equal-mean Run. Default follows last fact of the planning year.',
   'planner.advanced': 'Advanced allocator options',
   'planner.trajectory': 'Trajectory',
   'planner.traj.uniform': 'Uniform',
   'planner.traj.front': 'Front-loaded',
   'planner.traj.accel': 'Accelerated',
+  'planner.allocationMode': 'Store allocation',
+  'planner.allocationMode.historical': 'Historical dynamics',
+  'planner.allocationMode.linear': 'Linear (equal weight)',
+  'planner.allocationModeHint':
+    'Historical weights stores by mean |MoM|; thin history falls back to equal weight.',
   'planner.priorityPower': 'Lift priority power',
   'planner.maxMonthly': 'Max monthly improve (%)',
   'planner.trajPower': 'Trajectory power',
@@ -288,9 +316,33 @@ export const en = {
     'Save freezes the edited Slope plan path (store monthlies from the pin package), not the live simulation forecast.',
   'planner.savePlanFailed': 'Could not save the plan version.',
   'planner.savePlanSaved': 'Plan version saved.',
+  'planner.versions.disclosure': 'Plan versions',
+  'planner.versions.loading': 'Loading versions…',
+  'planner.versions.loadFailed': 'Could not load plan versions.',
+  'planner.versions.empty': 'No saved versions for this planning year yet. Save Plan to create one.',
+  'planner.versions.original': 'Original',
+  'planner.versions.updated': 'Updated',
+  'planner.versions.active': 'Active',
+  'planner.versions.setActive': 'Use for sim',
+  'planner.versions.compare': 'Compare',
+  'planner.versions.rowMeta':
+    'Target {target}% · as-of {asOf} · {stores} stores · mean {mean}%',
+  'planner.versions.compareTitle': 'Compare vs Original',
+  'planner.versions.comparePair': '{baseline} → {selected}',
+  'planner.versions.compareLoading': 'Loading compare…',
+  'planner.versions.compareFailed': 'Could not load versions for compare.',
+  'planner.versions.diffNetworkTarget': 'Network target Δ {delta} pp',
+  'planner.versions.diffNetworkMean': 'Network mean at save Δ {delta} pp',
+  'planner.versions.diffAsOf': 'As-of changed: {changed}',
+  'planner.versions.diffStores':
+    'Stores {baseline} → {selected} · implied changed {changed} · max |Δ| {maxImplied} pp',
+  'planner.versions.diffMonthCells':
+    'Month×store cells changed: {cells} · max |Δ| {max} pp',
+  'planner.versions.yes': 'yes',
+  'planner.versions.no': 'no',
   'planner.unreachableChip': '{count} stores: unrealistic implied targets',
   'planner.unreachableChipTip':
-    'Not the same as Ahead/Behind or network EOY vs target. These stores need growth above a realistic history cap to hit their implied target. Click to Inspect and apply a suggested store target.',
+    'Not the same as Ahead/Behind or network EOY vs target. These stores need growth above a realistic history cap or above 100% monthly to hit their implied target. Monthly End plan is capped at 100%. Click to Inspect and apply a suggested store target.',
   'planner.unreachable.title': 'Implied store target may be unreachable',
   'planner.unreachable.body':
     'Suggested store target {implied}% → {suggested}%. Simulation will recompute with this limited adjustment (does not Save Plan).',
@@ -347,6 +399,9 @@ export const en = {
   'planner.slope.eoySim': 'EOY forecast {value}%',
   'planner.slope.eoyTarget': 'Target {value}%',
   'planner.slope.endPlan': 'End plan {value}%',
+  'planner.slope.endPlanCapped': 'End plan {value}% (capped at 100%)',
+  'planner.slope.endPlanCappedTip':
+    'Uncapped path needed ~{raw}% monthly to hit the cumulative target in the remaining months — clamped to 100% (same ceiling as solver). See yellow unreachable chip for stores above history/100% cap.',
   'planner.slope.yearHistory': '{year} history',
   'planner.slope.yearPlanning': '{year} planning year',
   'planner.slope.statusHint':
@@ -438,9 +493,20 @@ export const en = {
   'planner.heroNeedPanel': 'Cleansed panel required for evaluation view.',
   'planner.heroNeedSimulation': 'Run simulation to show the Slope hero charts.',
   'planner.atRiskTitle': 'At-Risk Exception List',
-  'planner.atRiskSub': 'Management by Exception · Behind / Gainers / All · Inspect opens sandbox',
-  'planner.atRisk.panel.exception': 'As-of exceptions · who & gap now',
-  'planner.atRisk.panel.path': 'Store mix · Behind / Ahead / On plan',
+  'planner.atRiskSub': 'Behind / Ahead / All · Inspect for store detail',
+  'planner.atRisk.panel.exception': 'Exceptions at as-of',
+  'planner.atRisk.panel.path': 'Store mix',
+  'planner.deviations.disclosure': 'Period deviations & targets matrix',
+  'planner.deviations.periodHint': 'Network plan vs cleansed fact by month (same labels as Slope).',
+  'planner.deviations.matrixTitle': 'Store × month plan scores',
+  'planner.deviations.matrixHint':
+    'S1–S4 history-cum Plan (same grain as Slope / Inspect). At-risk Plan As-Of still uses solver monthly_target.',
+  'planner.drivers.hint':
+    'Click an underlined Δ (fact − plan) cell to open store drivers for that month.',
+  'planner.drivers.title': 'Gap drivers · {month}',
+  'planner.drivers.networkDelta': 'Network Δ {delta} pp (equal-weight mean)',
+  'planner.drivers.emptyNoActual': 'No cleansed facts for this month — nothing to attribute.',
+  'planner.drivers.emptyOnPlan': 'All stores on plan for this month — no drivers.',
   'planner.atRisk.donut.stores': 'stores',
   'planner.atRisk.chat.title': 'AI assistant',
   'planner.atRisk.chat.empty':
@@ -449,6 +515,35 @@ export const en = {
   'planner.atRisk.chat.send': 'Send',
   'planner.atRisk.chat.stubReply':
     'AI is not connected yet — wire your model here to answer in project context.',
+  'planner.reco.panelTitle': 'EOY recommendations',
+  'planner.reco.empty': 'No rule-based recommendations for this as-of — network looks settled.',
+  'planner.reco.apply': 'Apply',
+  'planner.reco.applyNone': 'Advisory',
+  'planner.reco.unreachable.title': 'Store #{storeId}: implied target may be unreachable',
+  'planner.reco.unreachable.body':
+    'Suggest implied {implied}% → {suggested}% (network impact ~{impact} pp). Open Inspect to Apply to draft simulation.',
+  'planner.reco.liftBehind.title': 'Lift behind stores from ahead surplus',
+  'planner.reco.liftBehind.body':
+    '{behind} behind · {ahead} ahead — redistribute surplus into a new draft (does not Save Plan).',
+  'planner.reco.inspectBehind.title': 'Store #{storeId} is behind plan',
+  'planner.reco.inspectBehind.body':
+    'Gap {gap} pp at as-of. Inspect to adjust Estimate / path toward EOY.',
+  'planner.reco.holdAhead.title': 'Store #{storeId} is ahead — surplus available',
+  'planner.reco.holdAhead.body':
+    'Lead {lead} pp. Apply redistributes surplus to behind stores (draft only); or hold path until Save.',
+  'planner.reco.statusQuo.title': 'Forecast if nothing changes',
+  'planner.reco.statusQuo.body':
+    'EOY forecast {eoy}% vs network target {target}%. Gap {gap} pp with current path held.',
+  'planner.reco.consequence.draft':
+    'Consequence: Apply updates the session draft only — frozen plan versions stay immutable until Save Plan.',
+  'planner.reco.consequence.inspect':
+    'Consequence: Inspect opens a sandbox; Apply there updates draft simulation, not the saved baseline.',
+  'planner.reco.consequence.version':
+    'Consequence: Holding ahead keeps the current draft; a new Save Plan is required to freeze any later edit.',
+  'planner.deviations.filterKpi': 'KPI: {kpi}',
+  'planner.deviations.filterYear': 'Year: {year}',
+  'planner.deviations.filterStore': 'Filter stores',
+  'planner.deviations.filterStoreHint': 'Type a store id to narrow heatmap rows (empty = all)',
 
   'planner.block.noBaseline':
     'Run Sanitization first to build a cleansed Q10012 baseline.',
@@ -519,8 +614,13 @@ export const en = {
   'planner.atRisk.storeId': 'Store #{id}',
   'planner.atRisk.empty': 'No stores match this filter.',
   'planner.atRisk.inspect': 'Inspect',
+  'planner.atRisk.noFactsForAsOf':
+    'No cleansed facts for {asOf}. Every store shows No actual — expected until that month lands.',
+  'planner.atRisk.noFactsForAsOfWithLast':
+    'No cleansed facts for {asOf}. Every store shows No actual — expected until that month lands. Last fact: {lastFact}.',
+  'planner.atRisk.useLastFact': 'Use {lastFact}',
   'planner.atRisk.footer':
-    'Left: as-of triage. Right: store-mix donut + AI chat. Gap = fact − plan at as-of ({asOf}).',
+    'Gap = fact − plan at as-of ({asOf}). Right: store mix + EOY recommendations. Open Period deviations for drivers.',
 
   'planner.storePage.back': 'Back to Planner',
   'planner.storePage.title': 'Store #{id}',
@@ -529,8 +629,7 @@ export const en = {
   'planner.inspect.openStore': 'Inspect store',
   'planner.inspect.titlePrefix': 'Inspect ·',
   'planner.inspect.storeSelect': 'Select store',
-  'planner.inspect.glanceSub':
-    'Store snapshot · monitoring as-of {asOf} · Fact As-Of is cleansed fact that month · End / Lift follow Estimate',
+  'planner.inspect.glanceSub': 'As-of {asOf} · fact that month · End / Lift from Estimate',
   'planner.inspect.sandboxWarn':
     'Session sandbox what-if — draft only. Does not mutate the accepted plan, Export CSV, or DB.',
   'planner.inspect.estimateTitle': 'Estimate vs actual',

@@ -4,9 +4,11 @@ import type { FivePercentPlan } from './plan';
 import type { SanitizedPanel } from './sanitizedPanel';
 import { defaultPipelineConfig } from './api';
 import {
+  asOfLacksPanelFacts,
   buildChainMonthCompares,
   buildPlanMonitoringInsights,
   defaultAsOf,
+  lastFactPeriodFromInsights,
 } from './planMonitoring';
 
 const plan: FivePercentPlan = {
@@ -86,5 +88,16 @@ describe('planMonitoring', () => {
     expect(insights.summary.ahead).toBe(1);
     expect(insights.stores.find((s) => s.store_id === 10)?.signal).toBe('behind_plan');
     expect(insights.stores.find((s) => s.store_id === 20)?.signal).toBe('ahead_of_plan');
+  });
+
+  it('flags as-of after last fact as lacking panel facts (all No actual)', () => {
+    const withFacts = buildPlanMonitoringInsights(plan, panel, { year: 2025, month: 4 }, 1);
+    expect(asOfLacksPanelFacts(withFacts)).toBe(false);
+    expect(lastFactPeriodFromInsights(withFacts)).toEqual({ year: 2025, month: 4 });
+
+    const afterLastFact = buildPlanMonitoringInsights(plan, panel, { year: 2025, month: 5 }, 1);
+    expect(afterLastFact.summary.insufficient).toBe(2);
+    expect(asOfLacksPanelFacts(afterLastFact)).toBe(true);
+    expect(lastFactPeriodFromInsights(afterLastFact)).toEqual({ year: 2025, month: 4 });
   });
 });

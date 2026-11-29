@@ -145,4 +145,29 @@ describe('surplusRedistribute', () => {
     expect(result.distributedPp).toBe(0);
     expect(result.networkDeltaPp).toBe(0);
   });
+
+  it('distributes when plan months start after monitoring as-of (equal-mean cutover)', () => {
+    const latePlan: FivePercentPlan = {
+      ...plan,
+      chain_trajectory: [
+        { year: 2025, month: 5, score: 71 },
+        { year: 2025, month: 6, score: 72 },
+      ],
+      projections: plan.projections.map((p) => ({
+        store_id: p.store_id,
+        months: p.months.filter((m) => m.month >= 5),
+      })),
+    };
+    const result = redistributeSurplusToBehind(latePlan, insights, {
+      topDonors: 1,
+      topReceivers: 1,
+      harvestFraction: 0.5,
+      clawbackDonors: false,
+    });
+    expect(result.poolPp).toBeCloseTo(5, 5);
+    expect(result.distributedPp).toBeGreaterThan(1);
+    expect(result.leftoverPp).toBeLessThan(result.poolPp);
+    const behind = result.plan.projections.find((p) => p.store_id === 1)!;
+    expect(behind.months[0].score).toBeGreaterThan(61);
+  });
 });

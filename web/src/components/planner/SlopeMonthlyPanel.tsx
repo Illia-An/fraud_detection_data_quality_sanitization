@@ -25,6 +25,7 @@ import {
   SlopePlot,
   type PlotlyAnnotation,
 } from './slopeHeroShared';
+import { bridgeForecastAtHandoff } from './slopePlanBridge';
 import { useFrozenYRange, useSlopePlotBoxSize } from './useSlopePlotStableLayout';
 
 interface SlopeMonthlyPanelProps {
@@ -54,11 +55,23 @@ export function SlopeMonthlyPanel({
 
   const isVisible = useCallback((id: string) => !hiddenIds.has(id), [hiddenIds]);
 
-  const { labels, planYs, actualYs, simYs, requiredMonthlyYs, target, cutover } = layers;
+  const {
+    labels,
+    planYs,
+    actualYs,
+    simYs,
+    requiredMonthlyYs,
+    target,
+    cutover,
+    planMonthlyCapped = false,
+    maxRawPlanMonthly = null,
+  } = layers;
   const contentMinWidth = Math.max(labels.length, 1) * HERO_PX_PER_PERIOD;
   const plotMinWidth = Math.max(contentMinWidth, plotWidth || contentMinWidth);
   const plotHeight = Math.max(SLOPE_PANEL_MIN_HEIGHT_PX, hostHeight || SLOPE_PANEL_MIN_HEIGHT_PX);
   const factEndIdx = cutover.factEndIndex;
+  const handoffActual =
+    factEndIdx >= 0 && actualYs[factEndIdx] != null ? (actualYs[factEndIdx] as number) : null;
 
   // Past plan muted (context); future plan full blue from last fact handoff.
   const planPastYs = useMemo(
@@ -71,22 +84,33 @@ export function SlopeMonthlyPanel({
       planYs.map((v, i) => (factEndIdx < 0 || i >= factEndIdx ? v : null)),
     [planYs, factEndIdx],
   );
+  // Simulation / required start after as-of in layers — pin handoff to last fact.
+  const bridgedSimYs = useMemo(
+    () => bridgeForecastAtHandoff(simYs, factEndIdx, handoffActual),
+    [simYs, factEndIdx, handoffActual],
+  );
+  const bridgedRequiredYs = useMemo(
+    () => bridgeForecastAtHandoff(requiredMonthlyYs, factEndIdx, handoffActual),
+    [requiredMonthlyYs, factEndIdx, handoffActual],
+  );
   const lastFactPoint =
-    factEndIdx >= 0 && actualYs[factEndIdx] != null
-      ? { x: labels[factEndIdx], y: actualYs[factEndIdx] as number }
+    factEndIdx >= 0 && handoffActual != null
+      ? { x: labels[factEndIdx], y: handoffActual }
       : null;
 
   const yValues = useMemo(
     () => [
       ...(isVisible('actual') ? actualYs.filter((v): v is number => v != null) : []),
       ...(isVisible('plan') ? planYs.filter((v): v is number => v != null) : []),
-      ...(isVisible('simulation') ? simYs.filter((v): v is number => v != null) : []),
+      ...(isVisible('simulation')
+        ? bridgedSimYs.filter((v): v is number => v != null)
+        : []),
       ...(isVisible('requiredMonthly')
-        ? requiredMonthlyYs.filter((v): v is number => v != null)
+        ? bridgedRequiredYs.filter((v): v is number => v != null)
         : []),
       ...(isVisible('target') ? [target] : []),
     ],
-    [isVisible, actualYs, planYs, simYs, requiredMonthlyYs, target],
+    [isVisible, actualYs, planYs, bridgedSimYs, bridgedRequiredYs, target],
   );
   const fitY = buildStoreImpactYAxis('fit', yValues.length > 0 ? yValues : [target]);
   const yRange = useFrozenYRange(false, fitY.range as [number, number] | undefined);
@@ -190,7 +214,7 @@ export function SlopeMonthlyPanel({
       ? [
           {
             x: labels,
-            y: simYs,
+            y: bridgedSimYs,
             type: 'scatter' as const,
             mode: 'lines+markers' as const,
             name: t('planner.slope.simulation'),
@@ -210,7 +234,7 @@ export function SlopeMonthlyPanel({
       ? [
           {
             x: labels,
-            y: requiredMonthlyYs,
+            y: bridgedRequiredYs,
             type: 'scatter' as const,
             mode: 'lines+markers' as const,
             name: t('planner.slope.requiredMonthly'),
@@ -277,15 +301,25 @@ export function SlopeMonthlyPanel({
           <Typography
             variant="caption"
             data-testid="slope-monthly-outcome"
+            title={
+              planMonthlyCapped && maxRawPlanMonthly != null
+                ? t('planner.slope.endPlanCappedTip', {
+                    raw: maxRawPlanMonthly.toFixed(1),
+                  })
+                : undefined
+            }
             sx={{
               flexShrink: 0,
               fontWeight: 700,
-              color: '#1565c0',
+              color: planMonthlyCapped ? 'warning.dark' : '#1565c0',
               fontVariantNumeric: 'tabular-nums',
               lineHeight: 1.2,
+              maxWidth: 280,
             }}
           >
-            {t('planner.slope.endPlan', { value: endOutcome })}
+            {planMonthlyCapped
+              ? t('planner.slope.endPlanCapped', { value: endOutcome })
+              : t('planner.slope.endPlan', { value: endOutcome })}
           </Typography>
         ) : null}
         <ToggleButton

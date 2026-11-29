@@ -53,6 +53,15 @@ export function formatSlopeTickLabels(labels: string[]): string[] {
   });
 }
 
+/** Build Slope-style headers (`Jan '25`, `Feb`, …) from year/month rows. */
+export function formatSlopeMonthHeaders(
+  periods: ReadonlyArray<{ year: number; month: number }>,
+): string[] {
+  return formatSlopeTickLabels(
+    periods.map((p) => `${p.year}-${String(p.month).padStart(2, '0')}`),
+  );
+}
+
 /**
  * Bottom band captions under the plot: `{year} history` before planning year,
  * `{year} planning year` for the planning year span.

@@ -6,7 +6,7 @@ import { appTheme } from '../theme';
 import { ChainPlanDashboard } from './ChainPlanDashboard';
 
 describe('ChainPlanDashboard', () => {
-  it('renders plan / target / actual rows and gap caption', () => {
+  it('renders plan / target / fact rows with Slope-style month labels', () => {
     render(
       <ThemeProvider theme={appTheme}>
         <ChainPlanDashboard
@@ -20,11 +20,16 @@ describe('ChainPlanDashboard', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByText('Plan estimate')).toBeInTheDocument();
+    expect(screen.getByTestId('chain-plan-dashboard')).toBeInTheDocument();
+    expect(screen.getByText('Plan')).toBeInTheDocument();
     expect(screen.getByText('Target')).toBeInTheDocument();
-    expect(screen.getByText('Cleansed actual')).toBeInTheDocument();
-    expect(screen.getByText(/Last plan month estimate/i)).toBeInTheDocument();
-    expect(screen.getByText(/short of target/i)).toBeInTheDocument();
-    expect(screen.getByText(/Actuals filled for 1\/2/i)).toBeInTheDocument();
+    expect(screen.getByText('Fact')).toBeInTheDocument();
+    expect(screen.getByText("Apr '25")).toBeInTheDocument();
+    expect(screen.getByText('May')).toBeInTheDocument();
+    expect(screen.getByText(/EOY plan/i)).toBeInTheDocument();
+    expect(screen.getByText(/short/i)).toBeInTheDocument();
+    expect(screen.getByText(/facts 1\/2/i)).toBeInTheDocument();
+    expect(screen.getByTestId('chain-plan-cum-plan')).toBeInTheDocument();
+    expect(screen.getByTestId('chain-plan-cum-fact')).toBeInTheDocument();
   });
 });

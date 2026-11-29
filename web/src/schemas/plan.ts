@@ -38,12 +38,20 @@ export const planParamsSchema = z.object({
   priority_power: z.number().min(0.1).default(1),
   max_monthly_improve: z.number().min(0.01).default(4),
   growth_factor: z.number().min(0).max(1).default(0.5),
+  allocation_mode: z.enum(['linear', 'historical']).default('historical'),
 });
 
 export type PlanParams = z.output<typeof planParamsSchema>;
 
 export const planBaselineRowSchema = z.object({
   store_id: z.number().int(),
+  five_percent: z.number().min(0).max(100),
+});
+
+export const planHistoryRowSchema = z.object({
+  store_id: z.number().int(),
+  year: z.number().int(),
+  month: z.number().int().min(1).max(12),
   five_percent: z.number().min(0).max(100),
 });
 
@@ -59,6 +67,7 @@ export const planRequestSchema = z.object({
   target: z.number().min(PLAN_TARGET_MIN).max(PLAN_TARGET_MAX).default(75),
   params: planParamsSchema.default({}),
   baseline_rows: z.array(planBaselineRowSchema).min(1).max(2_000),
+  history_rows: z.array(planHistoryRowSchema).max(50_000).default([]),
 });
 
 export type PlanRequest = z.output<typeof planRequestSchema>;
@@ -105,6 +114,7 @@ export const DEFAULT_PLAN_PARAMS: PlanParams = {
   priority_power: 1,
   max_monthly_improve: 4,
   growth_factor: 0.5,
+  allocation_mode: 'historical',
 };
 
 export function periodLabel(year: number, month: number): string {
@@ -127,7 +137,9 @@ export function heatmapCellColor(
   return `hsl(${hue} 55% ${lightness}%)`;
 }
 
-export function collectHeatmapScores(plan: FivePercentPlan): number[] {
+export function collectHeatmapScores(
+  plan: Pick<FivePercentPlan, 'chain_trajectory' | 'projections'>,
+): number[] {
   const values: number[] = [];
   for (const point of plan.chain_trajectory) {
     values.push(point.score);

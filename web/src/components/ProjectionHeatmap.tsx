@@ -1,20 +1,24 @@
-import { Box, Chip, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 
-import type { FivePercentPlan, MonthScore } from '../schemas/plan';
+import { formatSlopeMonthHeaders } from './planner/slopeAxisFormat';
+import type { DirectedMonthScore } from '../schemas/metricScore';
 import {
   collectHeatmapScores,
   heatmapCellColor,
   periodLabel,
 } from '../schemas/plan';
 
+export interface ProjectionHeatmapPlan {
+  chain_trajectory: DirectedMonthScore[];
+  projections: { store_id: number; months: DirectedMonthScore[] }[];
+}
+
 interface ProjectionHeatmapProps {
-  plan: FivePercentPlan;
-  selectedStoreIds: number[];
-  onToggleStore: (storeId: number) => void;
+  plan: ProjectionHeatmapPlan;
 }
 
 function scoreForPeriod(
-  months: MonthScore[],
+  months: DirectedMonthScore[],
   year: number,
   month: number,
 ): number | null {
@@ -22,84 +26,99 @@ function scoreForPeriod(
   return hit?.score ?? null;
 }
 
-export function ProjectionHeatmap({
-  plan,
-  selectedStoreIds,
-  onToggleStore,
-}: ProjectionHeatmapProps) {
+/**
+ * Store × month plan scores. Parent supplies filtered `plan` (e.g. store id text filter).
+ * Table fills remaining height and scrolls on its own.
+ */
+export function ProjectionHeatmap({ plan }: ProjectionHeatmapProps) {
   const periods = plan.chain_trajectory;
+  const headers = formatSlopeMonthHeaders(periods);
   const scores = collectHeatmapScores(plan);
   const min = scores.length ? Math.min(...scores) : 0;
   const max = scores.length ? Math.max(...scores) : 100;
-  const filterActive = selectedStoreIds.length > 0;
-  const projections = filterActive
-    ? plan.projections.filter((p) => selectedStoreIds.includes(p.store_id))
-    : plan.projections;
 
   return (
-    <Stack spacing={1.5}>
-      <Stack direction="row" flexWrap="wrap" gap={0.75} useFlexGap>
-        {plan.projections.map((projection) => (
-          <Chip
-            key={projection.store_id}
-            label={String(projection.store_id)}
-            size="small"
-            color={selectedStoreIds.includes(projection.store_id) ? 'primary' : 'default'}
-            variant={selectedStoreIds.includes(projection.store_id) ? 'filled' : 'outlined'}
-            onClick={() => onToggleStore(projection.store_id)}
-          />
-        ))}
-      </Stack>
-      <Box sx={{ overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
-        <Table size="small" stickyHeader>
-          <TableHead>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 700 }}>Store</TableCell>
-              {periods.map((period) => (
-                <TableCell key={periodLabel(period.year, period.month)} align="center">
-                  {periodLabel(period.year, period.month)}
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 700 }}>Chain</TableCell>
-              {periods.map((period) => {
-                const score = scoreForPeriod(plan.chain_trajectory, period.year, period.month);
-                return (
-                  <TableCell
-                    key={`chain-${periodLabel(period.year, period.month)}`}
-                    align="center"
-                    sx={{ bgcolor: heatmapCellColor(score, min, max), fontWeight: 600 }}
-                  >
-                    {score == null ? '—' : score.toFixed(1)}
+    <Stack
+      spacing={0.75}
+      data-testid="projection-heatmap"
+      sx={{
+        flex: 1,
+        minHeight: { xs: 240, md: '40cqh' },
+        height: '100%',
+        overflow: 'hidden',
+      }}
+    >
+      {/* Absolute fill so overflow:auto always has a bounded box (Accordion Collapse
+          otherwise grows with table content and never scrolls). */}
+      <Box
+        sx={{
+          position: 'relative',
+          flex: 1,
+          minHeight: 0,
+          border: 1,
+          borderColor: 'divider',
+          borderRadius: 1,
+        }}
+      >
+        <Box
+          data-testid="projection-heatmap-scroll"
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            overflow: 'auto',
+            scrollbarGutter: 'stable',
+          }}
+        >
+          <Table size="small" stickyHeader>
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ fontWeight: 700 }}>Store</TableCell>
+                {periods.map((period, index) => (
+                  <TableCell key={periodLabel(period.year, period.month)} align="center">
+                    {headers[index]}
                   </TableCell>
-                );
-              })}
-            </TableRow>
-            {projections.map((projection) => (
-              <TableRow key={projection.store_id}>
-                <TableCell sx={{ fontWeight: 600 }}>{projection.store_id}</TableCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              <TableRow>
+                <TableCell sx={{ fontWeight: 700 }}>Chain</TableCell>
                 {periods.map((period) => {
-                  const score = scoreForPeriod(projection.months, period.year, period.month);
+                  const score = scoreForPeriod(plan.chain_trajectory, period.year, period.month);
                   return (
                     <TableCell
-                      key={`${projection.store_id}-${periodLabel(period.year, period.month)}`}
+                      key={`chain-${periodLabel(period.year, period.month)}`}
                       align="center"
-                      sx={{ bgcolor: heatmapCellColor(score, min, max) }}
+                      sx={{ bgcolor: heatmapCellColor(score, min, max), fontWeight: 600 }}
                     >
                       {score == null ? '—' : score.toFixed(1)}
                     </TableCell>
                   );
                 })}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+              {plan.projections.map((projection) => (
+                <TableRow key={projection.store_id}>
+                  <TableCell sx={{ fontWeight: 600 }}>{projection.store_id}</TableCell>
+                  {periods.map((period) => {
+                    const score = scoreForPeriod(projection.months, period.year, period.month);
+                    return (
+                      <TableCell
+                        key={`${projection.store_id}-${periodLabel(period.year, period.month)}`}
+                        align="center"
+                        sx={{ bgcolor: heatmapCellColor(score, min, max) }}
+                      >
+                        {score == null ? '—' : score.toFixed(1)}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Box>
       </Box>
-      <Typography variant="caption" color="text.secondary">
-        Green = higher score (better). Click store chips to filter rows (none selected = all).
+      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+        Higher = greener. Use the store filter above to narrow rows (empty = all).
       </Typography>
     </Stack>
   );

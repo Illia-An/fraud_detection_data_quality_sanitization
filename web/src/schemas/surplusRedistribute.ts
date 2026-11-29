@@ -73,28 +73,60 @@ function applyDeltaFromAsOf(
   floor: number,
   ceiling: number,
 ): number {
-  /** Returns how much of |delta| was actually applied on the as-of month (capacity). */
+  /**
+   * Returns applied delta on the anchor month (exact as-of if present, else first
+   * plan month on/after as-of). Equal-mean drafts often start *after* last fact —
+   * requiring an exact as-of cell made Lift behind report pool>0 but distributed=0.
+   */
   const projection = plan.projections.find((p) => p.store_id === storeId);
   if (!projection || Math.abs(deltaPp) < 1e-12) {
     return 0;
   }
 
-  let appliedAtAsOf = 0;
+  let appliedAtAnchor = 0;
+  let sawExactAsOf = false;
+  let capturedFirst = false;
   for (const point of projection.months) {
     if (!isOnOrAfterAsOf(point.year, point.month, asOfYear, asOfMonth)) {
       continue;
     }
     const next = Math.min(ceiling, Math.max(floor, point.score + deltaPp));
     const applied = next - point.score;
-    if (
-      point.year === asOfYear &&
-      point.month === asOfMonth
-    ) {
-      appliedAtAsOf = applied;
+    if (point.year === asOfYear && point.month === asOfMonth) {
+      appliedAtAnchor = applied;
+      sawExactAsOf = true;
+    } else if (!sawExactAsOf && !capturedFirst) {
+      appliedAtAnchor = applied;
+      capturedFirst = true;
     }
     point.score = round2(next);
   }
-  return appliedAtAsOf;
+  return appliedAtAnchor;
+}
+
+function storeHasCapacityFromAsOf(
+  plan: DirectedPlan,
+  storeId: number,
+  asOfYear: number,
+  asOfMonth: number,
+  improveSign: number,
+  floor: number,
+  ceiling: number,
+): boolean {
+  const projection = plan.projections.find((p) => p.store_id === storeId);
+  if (projection == null) {
+    return false;
+  }
+  for (const point of projection.months) {
+    if (!isOnOrAfterAsOf(point.year, point.month, asOfYear, asOfMonth)) {
+      continue;
+    }
+    if (improveSign > 0) {
+      return point.score < ceiling - 1e-9;
+    }
+    return point.score > floor + 1e-9;
+  }
+  return false;
 }
 
 /** Equal-mean chain from store projections (product lock for Current/network). */
@@ -213,19 +245,17 @@ export function redistributeSurplusToBehind<T extends DirectedPlan>(
     const remainingByStore = new Map(receivers.map((r) => [r.store_id, 0]));
     let remaining = spendPool;
     for (let pass = 0; pass < 24 && remaining > 1e-9; pass += 1) {
-      const eligible = receivers.filter((r) => {
-        const projection = working.projections.find((p) => p.store_id === r.store_id);
-        const asOfPoint = projection?.months.find(
-          (m) => m.year === asOfYear && m.month === asOfMonth,
-        );
-        if (asOfPoint == null) {
-          return false;
-        }
-        if (improveSign > 0) {
-          return asOfPoint.score < ceiling - 1e-9;
-        }
-        return asOfPoint.score > floor + 1e-9;
-      });
+      const eligible = receivers.filter((r) =>
+        storeHasCapacityFromAsOf(
+          working,
+          r.store_id,
+          asOfYear,
+          asOfMonth,
+          improveSign,
+          floor,
+          ceiling,
+        ),
+      );
       if (eligible.length === 0) {
         break;
       }

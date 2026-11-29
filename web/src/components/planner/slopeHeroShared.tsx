@@ -135,7 +135,7 @@ export const SLOPE_MONTHLY_LEGEND: readonly EvaluationLegendItem[] = [
 ] as const;
 
 /**
- * History cum is the fair compare for Plan (history-cum grain).
+ * History cum is the fair compare for Plan (S2 history-cum grain).
  * YTD forecast + required stay opt-in.
  */
 export const SLOPE_CUMULATIVE_DEFAULT_HIDDEN: readonly string[] = [

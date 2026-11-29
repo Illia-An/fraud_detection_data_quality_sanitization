@@ -11,6 +11,15 @@ import { useUiStore } from '../store/uiStore';
 import { appTheme } from '../theme';
 import { PlannerPage } from './PlannerPage';
 
+vi.mock('../api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/client')>();
+  return {
+    ...actual,
+    fetchPlanVersions: vi.fn(async () => ({ items: [] })),
+    fetchPlanVersion: vi.fn(),
+  };
+});
+
 const sampleResult: ProcessResponse = {
   baseline_top_box_pct: 80,
   final_top_box_pct: 75,
@@ -77,22 +86,76 @@ describe('PlannerPage Phase A', () => {
 
   it('blocks Run when sanitization baseline is missing', () => {
     renderPlanner();
-    expect(screen.getByText(/Run Sanitization first/i)).toBeInTheDocument();
+    expect(screen.getByTestId('planner-cleansed-slice-missing')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Run simulation/i })).toBeDisabled();
   });
 
-  it('shows parameters and enables Run when panel has reference stores', () => {
+  it('shows parameters and enables Run when panel has reference stores', async () => {
     useUiStore.setState({ processResult: sampleResult });
     renderPlanner();
     expect(screen.getByRole('button', { name: /Run simulation/i })).toBeEnabled();
+    expect(screen.getByTestId('planner-cleansed-slice-bar')).toBeInTheDocument();
+    expect(screen.getByTestId('planner-cleansed-adopted-at')).toBeInTheDocument();
+    expect(screen.getByTestId('planner-cleansed-refresh')).toBeInTheDocument();
     expect(screen.getByLabelText(/Target/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Horizon \(months\)/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Reference month/i)).toBeInTheDocument();
-    expect(screen.getByText(/Advanced allocator options/i)).toBeInTheDocument();
+    expect(screen.getByTestId('planner-planning-year-select')).toBeInTheDocument();
+    expect(screen.getByTestId('planner-reference-month-advanced')).not.toBeVisible();
+    expect(screen.getByTestId('planner-horizon-advanced')).not.toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Advanced controls/i }));
+    expect(screen.getByTestId('planner-reference-month-advanced')).toBeVisible();
+    expect(screen.getByTestId('planner-horizon-advanced')).toBeVisible();
+    expect(screen.getByTestId('planner-allocation-mode')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Export & download/i }));
     expect(screen.getByRole('button', { name: /Export CSV/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Export Excel/i })).toBeDisabled();
+    expect(screen.getByTestId('planner-versions-disclosure')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Plan versions/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('planner-versions-empty')).toBeInTheDocument();
+    });
     expect(screen.getByText(/Set levers and Run simulation/i)).toBeInTheDocument();
+  });
+
+  it('marks cleansed slice stale when processResult advances and Refresh adopts it', async () => {
+    useUiStore.setState({ processResult: sampleResult });
+    renderPlanner();
+    expect(screen.getByTestId('planner-cleansed-slice-bar')).toBeInTheDocument();
+    expect(screen.queryByTestId('planner-cleansed-slice-stale')).not.toBeInTheDocument();
+
+    const advanced: ProcessResponse = {
+      ...sampleResult,
+      store_impact_series: [
+        ...sampleResult.store_impact_series,
+        {
+          store_id: 10,
+          year: 2026,
+          month: 1,
+          period_label: '2026-01',
+          actual_five_pct: 81,
+          after_tier4_five_pct: 75,
+          actual_volume: 100,
+          final_volume: 90,
+          rows_dropped: 5,
+        },
+      ],
+      meta: {
+        ...sampleResult.meta,
+        period_end: '2026-01-01',
+      },
+    };
+    act(() => {
+      useUiStore.setState({ processResult: advanced });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('planner-cleansed-slice-stale')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('planner-cleansed-refresh'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('planner-cleansed-slice-stale')).not.toBeInTheDocument();
+      // Without a prior Run / draft, Refresh adopts the panel and asks to Run first.
+      expect(screen.getByTestId('planner-resim-need-run')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('planner-resimulate')).toBeDisabled();
   });
 
   it('falls back to latest panel month when preferred 2025-12 is absent', async () => {
@@ -110,8 +173,8 @@ describe('PlannerPage Phase A', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Run simulation/i })).toBeEnabled();
     });
-    // Latest available reference month in the panel (2026-02), not preferred 2025-12.
-    expect(screen.getByLabelText(/Reference month/i)).toHaveTextContent('2026-02');
+    // Planning year defaults to latest year in the panel (2026).
+    expect(screen.getByTestId('planner-planning-year-select')).toHaveTextContent('2026');
   });
 });
 
@@ -123,12 +186,13 @@ describe('PlannerPage controls rail', () => {
 
   it('keeps advanced allocator options collapsed until expanded', () => {
     renderPlanner();
-    const advanced = screen.getByText(/Advanced allocator options/i).closest('button');
+    const advanced = screen.getByRole('button', { name: /Advanced controls/i });
     expect(advanced).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(screen.getByText(/Advanced allocator options/i));
-    expect(
-      screen.getByText(/Advanced allocator options/i).closest('button'),
-    ).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(advanced);
+    expect(screen.getByRole('button', { name: /Advanced controls/i })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     expect(screen.getByLabelText(/Max monthly improve/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Lift priority power/i)).toBeInTheDocument();
   });
@@ -141,7 +205,7 @@ describe('PlannerPage controls rail', () => {
       screen.queryByText(/Equal mean of cleansed store scores at the reference month/i),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Stores at reference/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/each store weighted equally/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/last fact 2025-12/i).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/Target/i)).toBeInTheDocument();
   });
 

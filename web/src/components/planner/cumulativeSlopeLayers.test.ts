@@ -139,7 +139,7 @@ describe('cumulativeSlopeLayers', () => {
     expect(layers.actualYs[3]).toBeNull();
     expect(layers.simYs[2]).toBeNull();
     expect(layers.simYs[3]).toBeCloseTo(63);
-    // Plan mirrors history cum through handoff (Mar), then linear → target by Dec.
+    // S2–S3: Plan mirrors history cum through handoff (Mar), then linear → target by Dec.
     expect(layers.planYs[0]).toBeCloseTo(60);
     expect(layers.planYs[2]).toBeCloseTo(62);
     expect(layers.planCumYs[2]).toBeCloseTo(layers.cumActualSimYs[2]!);
@@ -322,21 +322,24 @@ describe('cumulativeSlopeLayers', () => {
   });
 
   it('buildHistoryCumLinearPlan starts from history cum and ends at target', () => {
+    // Longer post-handoff horizon so target 75 is reachable without >100% monthlies.
     const spine = [
       { year: 2025, month: 11 },
       { year: 2025, month: 12 },
       { year: 2026, month: 1 },
       { year: 2026, month: 2 },
+      { year: 2026, month: 3 },
+      { year: 2026, month: 4 },
     ];
-    const actualYs = [60, 62, 64, null];
+    const actualYs = [60, 62, 64, null, null, null];
     // History cum: 60, 61, 62
-    const historyCumYs = [60, 61, 62, null];
+    const historyCumYs = [60, 61, 62, null, null, null];
     const cutover = resolveSlopeCutover(
-      ['2025-11', '2025-12', '2026-01', '2026-02'],
+      ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04'],
       actualYs,
       '2026-01',
     );
-    const { planYs, planCumYs } = buildHistoryCumLinearPlan(
+    const { planYs, planCumYs, monthlyCapped } = buildHistoryCumLinearPlan(
       spine,
       2026,
       actualYs,
@@ -347,7 +350,34 @@ describe('cumulativeSlopeLayers', () => {
     );
     expect(planCumYs[2]).toBeCloseTo(62); // handoff = history cum, not YTD-only
     expect(planYs[2]).toBeCloseTo(64);
-    expect(planCumYs[3]).toBeCloseTo(75);
-    expect(planYs[3]).not.toBeNull();
+    expect(planCumYs[5]).toBeCloseTo(75);
+    expect(planYs[5]).not.toBeNull();
+    expect(monthlyCapped).toBe(false);
+  });
+
+  it('caps post-handoff monthlies at 100% when uncapped path exceeds ceiling', () => {
+    // One remaining month: 70 → 90 needs monthly 110 before clamp.
+    const spine = [
+      { year: 2026, month: 11 },
+      { year: 2026, month: 12 },
+    ];
+    const actualYs = [70, null];
+    const historyCumYs = [70, null];
+    const cutover = resolveSlopeCutover(['2026-11', '2026-12'], actualYs, '2026-11');
+    const { planYs, planCumYs, monthlyCapped, maxRawMonthly } = buildHistoryCumLinearPlan(
+      spine,
+      2026,
+      actualYs,
+      historyCumYs,
+      cutover,
+      90,
+      70,
+    );
+    expect(monthlyCapped).toBe(true);
+    expect(maxRawMonthly).not.toBeNull();
+    expect(maxRawMonthly!).toBeGreaterThan(100);
+    expect(planYs[1]).toBe(100);
+    // Capped path cannot reach 90: (70 + 100) / 2 = 85
+    expect(planCumYs[1]).toBeCloseTo(85);
   });
 });

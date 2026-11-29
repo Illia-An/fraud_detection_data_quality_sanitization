@@ -222,3 +222,27 @@ export function buildPlanMonitoringInsights(
     summary,
   };
 }
+
+/**
+ * True when every store lacks a cleansed actual at the insights as-of month
+ * (typical when as-of is after last fact — At-risk fills with No actual).
+ */
+export function asOfLacksPanelFacts(insights: PlanMonitoringInsights): boolean {
+  if (insights.stores.length === 0) {
+    return false;
+  }
+  return insights.stores.every((s) => s.actual == null);
+}
+
+/** Latest chain month with a non-null chain actual — for “use last fact” UX. */
+export function lastFactPeriodFromInsights(
+  insights: PlanMonitoringInsights,
+): { year: number; month: number } | null {
+  let last: { year: number; month: number } | null = null;
+  for (const m of insights.months) {
+    if (m.actual != null) {
+      last = { year: m.year, month: m.month };
+    }
+  }
+  return last;
+}

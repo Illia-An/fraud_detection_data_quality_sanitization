@@ -33,6 +33,10 @@ import { mergeImpliedAdjustment } from '../components/planner/impliedAdjustments
 import { InspectStoreGlance } from '../components/planner/InspectStoreGlance';
 import { panelToSimulationFacts } from '../components/planner/panelToSimulationFacts';
 import { baselineRowsAtReference } from '../components/planner/plannerBaseline';
+import {
+  clampAsOfToPlanMonths,
+  directedPlanFromSlopeSimulation,
+} from '../components/planner/slopePlanBridge';
 import { NETWORK_SLOPE_CHART_GAP_PX } from '../components/planner/slopeHeroShared';
 import { SlopeCumulativePanel } from '../components/planner/SlopeCumulativePanel';
 import { SlopeMonthlyPanel } from '../components/planner/SlopeMonthlyPanel';
@@ -40,7 +44,7 @@ import { StoreAuditSandboxPanel } from '../components/planner/storeAudit/StoreAu
 import { UnreachableRecommendationCard } from '../components/planner/UnreachableRecommendationCard';
 import { useStoreAuditSandbox } from '../components/planner/useStoreAuditSandbox';
 import { useT } from '../i18n';
-import type { MetricScorePanel } from '../schemas/metricScore';
+import type { DirectedPlan, MetricScorePanel } from '../schemas/metricScore';
 import type { FivePercentPlan } from '../schemas/plan';
 import {
   buildPlanMonitoringInsights,
@@ -62,6 +66,7 @@ export function StoreInspectPage() {
   const storeId = Number(storeIdParam);
 
   const draftPlan = usePlannerScenarioStore((s) => s.draftPlan);
+  const slopeSimulation = usePlannerRuntimeStore((s) => s.slopeSimulation);
   const processResult = useUiStore((s) => s.processResult);
 
   const panel = useMemo(() => {
@@ -75,27 +80,55 @@ export function StoreInspectPage() {
     }
   }, [processResult]);
 
+  /** Same bridge as Planner At-risk — equal-mean draft alone starts after last fact → false No actual. */
+  const planForMonitoring: DirectedPlan | null = useMemo(() => {
+    if (!draftPlan) {
+      return null;
+    }
+    if (slopeSimulation != null) {
+      return directedPlanFromSlopeSimulation(slopeSimulation, draftPlan);
+    }
+    return draftPlan;
+  }, [draftPlan, slopeSimulation]);
+
+  const inspectAsOf = useMemo(() => {
+    if (planForMonitoring == null) {
+      return null;
+    }
+    return clampAsOfToPlanMonths(
+      slopeSimulation?.as_of ?? null,
+      planForMonitoring.chain_trajectory,
+      defaultAsOf(planForMonitoring, { rows: [] } as MetricScorePanel),
+    );
+  }, [planForMonitoring, slopeSimulation]);
+
   const monitoring = useMemo(() => {
-    if (!draftPlan || !panel) {
+    if (!planForMonitoring || !panel || inspectAsOf == null) {
       return null;
     }
     try {
-      return buildPlanMonitoringInsights(draftPlan, panel, defaultAsOf(draftPlan, panel));
+      return buildPlanMonitoringInsights(planForMonitoring, panel, inspectAsOf);
     } catch {
       return null;
     }
-  }, [draftPlan, panel]);
+  }, [planForMonitoring, panel, inspectAsOf]);
 
   if (!Number.isFinite(storeId) || storeId <= 0 || !draftPlan) {
     return <Navigate to="/planner" replace />;
   }
 
-  if (!panel || !monitoring) {
+  if (!panel || !monitoring || inspectAsOf == null) {
     return <Navigate to="/planner" replace />;
   }
 
   return (
-    <StoreInspectPageBody storeId={storeId} plan={draftPlan} panel={panel} insights={monitoring} />
+    <StoreInspectPageBody
+      storeId={storeId}
+      plan={draftPlan}
+      panel={panel}
+      insights={monitoring}
+      inspectAsOf={inspectAsOf}
+    />
   );
 }
 
@@ -104,11 +137,13 @@ function StoreInspectPageBody({
   plan,
   panel,
   insights,
+  inspectAsOf,
 }: {
   storeId: number;
   plan: FivePercentPlan;
   panel: MetricScorePanel;
   insights: PlanMonitoringInsights;
+  inspectAsOf: { year: number; month: number };
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -123,16 +158,14 @@ function StoreInspectPageBody({
   const [adjustSuggestionError, setAdjustSuggestionError] = useState(false);
   const [sandboxOpen, setSandboxOpen] = useState(false);
 
-  const baselineRows = useMemo(() => {
-    const ref = plan.chain_trajectory[0];
-    if (!ref) {
-      return [];
-    }
-    return baselineRowsAtReference(panel.rows, ref.year, ref.month, (row) => ({
-      store_id: row.store_id,
-      five_percent: row.five_percent,
-    }));
-  }, [panel, plan]);
+  const baselineRows = useMemo(
+    () =>
+      baselineRowsAtReference(panel.rows, inspectAsOf.year, inspectAsOf.month, (row) => ({
+        store_id: row.store_id,
+        five_percent: row.five_percent,
+      })),
+    [panel, inspectAsOf],
+  );
 
   const storeIds = useMemo(
     () => [...new Set(plan.projections.map((p) => p.store_id))].sort((a, b) => a - b),
@@ -188,9 +221,10 @@ function StoreInspectPageBody({
       return;
     }
     const asOf = {
-      year: insights.as_of_year,
-      month: insights.as_of_month,
+      year: inspectAsOf.year,
+      month: inspectAsOf.month,
     };
+    const planningYear = slopeSimulation?.planning_year ?? asOf.year;
     const nextAdjustments = mergeImpliedAdjustment(impliedAdjustments, {
       store_id: unreachableHint.store_id,
       new_implied_target: unreachableHint.suggested_implied_target,
@@ -200,8 +234,8 @@ function StoreInspectPageBody({
       {
         network_target: plan.target,
         as_of: asOf,
-        planning_year: asOf.year,
-        cumulative_start: { year: 2025, month: 1 },
+        planning_year: planningYear,
+        cumulative_start: { year: planningYear, month: 1 },
         solver: 'cumulative_slope',
         active_plan_version_id: activePlanVersionId,
         facts,

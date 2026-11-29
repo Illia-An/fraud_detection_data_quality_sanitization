@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -142,9 +142,9 @@ describe('AtRiskDeltaTable', () => {
 
     expect(screen.getByTestId('atrisk-exception-panel')).toBeInTheDocument();
     expect(screen.getByTestId('atrisk-path-panel')).toBeInTheDocument();
-    expect(screen.getByTestId('atrisk-ai-chat-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('atrisk-recommendations-panel')).toBeInTheDocument();
     expect(screen.getByTestId('atrisk-mix-donut')).toBeInTheDocument();
-    expect(screen.getByText(/As-of exceptions/i)).toBeInTheDocument();
+    expect(screen.getByText(/Exceptions at as-of/i)).toBeInTheDocument();
     expect(screen.getByTestId('atrisk-path-panel')).toHaveTextContent(/Store mix/i);
     expect(screen.getByText('Fact As-Of')).toBeInTheDocument();
     expect(screen.getByText('Plan As-Of')).toBeInTheDocument();
@@ -162,7 +162,11 @@ describe('AtRiskDeltaTable', () => {
     expect(screen.getByText('Store #10')).toBeInTheDocument();
     expect(screen.queryByText('Store #20')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Inspect/i }));
+    fireEvent.click(
+      within(screen.getByTestId('atrisk-exception-panel')).getByRole('button', {
+        name: /Inspect/i,
+      }),
+    );
     expect(onInspect).toHaveBeenCalledWith(10);
   });
 
