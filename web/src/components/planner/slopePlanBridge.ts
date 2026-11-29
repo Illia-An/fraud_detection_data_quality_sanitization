@@ -1,7 +1,6 @@
 /** Bridge Slope /simulation → DirectedPlan for At-risk monitoring (as-of alignment). */
 
 import type { SimulationResponse } from '../../schemas/cumulativePlan';
-import type { DirectedPlan } from '../../schemas/metricScore';
 import type { FivePercentPlan } from '../../schemas/plan';
 import { buildAllocatedStorePlans, ymLabel } from './cumulativeSlopeLayers';
 
@@ -35,7 +34,7 @@ export function bridgeForecastAtHandoff(
  */
 export function directedPlanFromSlopeSimulation(
   sim: SimulationResponse,
-  base?: Pick<DirectedPlan, 'direction' | 'unit'> | null,
+  base?: Pick<FivePercentPlan, 'direction' | 'unit'> | null,
 ): FivePercentPlan {
   const template = sim.stores[0]?.monthly_target ?? [];
 
@@ -83,7 +82,7 @@ export function directedPlanFromSlopeSimulation(
  */
 export function directedPlanFromHistoryCumSlope(
   sim: SimulationResponse,
-  base?: Pick<DirectedPlan, 'direction' | 'unit'> | null,
+  base?: Pick<FivePercentPlan, 'direction' | 'unit'> | null,
 ): FivePercentPlan {
   const allocated = buildAllocatedStorePlans(sim);
   const { spine, labels, networkPlanYs, byStore } = allocated;
