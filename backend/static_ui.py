@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
 
@@ -64,6 +64,8 @@ def mount_frontend(app: FastAPI, dist: Path | None = None) -> bool:
 
     @app.get("/{full_path:path}")
     async def spa_fallback(full_path: str) -> FileResponse:
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
         if full_path:
             candidate = safe_dist_file(root, full_path)
             if candidate is not None:

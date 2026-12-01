@@ -2,7 +2,6 @@ import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import SpeedRoundedIcon from '@mui/icons-material/SpeedRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import ScienceRoundedIcon from '@mui/icons-material/ScienceRounded';
-import KitchenRoundedIcon from '@mui/icons-material/KitchenRounded';
 import InfoRoundedIcon from '@mui/icons-material/InfoRounded';
 import TourRoundedIcon from '@mui/icons-material/TourRounded';
 import List from '@mui/material/List';
@@ -34,7 +33,6 @@ const mainListItems: {
   onboarding?: string;
 }[] = [
   { textKey: 'nav.sanitization', icon: <ScienceRoundedIcon />, path: '/' },
-  { textKey: 'nav.ttsKitchen', icon: <KitchenRoundedIcon />, path: '/tts-kitchen' },
   {
     textKey: 'nav.planner',
     icon: <CalendarMonthRoundedIcon />,

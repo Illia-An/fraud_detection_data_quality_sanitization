@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { DashboardLayout } from './dashboard/DashboardLayout';
 import { AppProviders } from './providers/AppProviders';
@@ -7,7 +7,6 @@ import { PlannerPage } from './pages/PlannerPage';
 import { StoreInspectPage } from './pages/StoreInspectPage';
 import { TtsPlannerPage } from './pages/TtsPlannerPage';
 import { SanitizationPage } from './pages/SanitizationPage';
-import { TtsKitchenPage } from './pages/TtsKitchenPage';
 
 export default function App() {
   return (
@@ -15,7 +14,7 @@ export default function App() {
       <Routes>
         <Route element={<DashboardLayout />}>
           <Route index element={<SanitizationPage />} />
-          <Route path="tts-kitchen" element={<TtsKitchenPage />} />
+          <Route path="tts-kitchen" element={<Navigate to="/" replace />} />
           <Route path="planner" element={<PlannerPage />} />
           <Route path="planner/store/:storeId" element={<StoreInspectPage />} />
           <Route path="planner-tts" element={<TtsPlannerPage />} />

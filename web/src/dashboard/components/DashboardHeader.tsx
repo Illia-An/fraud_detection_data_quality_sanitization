@@ -12,10 +12,6 @@ const PAGE_HEADER_KEYS: Record<string, { title: MessageKey; subtitle: MessageKey
     title: 'header.sanitization.title',
     subtitle: 'header.sanitization.subtitle',
   },
-  '/tts-kitchen': {
-    title: 'header.ttsKitchen.title',
-    subtitle: 'header.ttsKitchen.subtitle',
-  },
   '/planner': {
     title: 'header.planner.title',
     subtitle: 'header.planner.subtitle',

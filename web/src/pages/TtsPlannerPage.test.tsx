@@ -91,7 +91,7 @@ describe('TtsPlannerPage shell', () => {
     expect(screen.queryByRole('button', { name: /Load from AP/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^Sample$/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('tts-planner-need-baseline')).toHaveTextContent(
-      /does not use kitchen sanitization/i,
+      /Reading TTS minutes from AP/i,
     );
     expect(screen.queryByRole('link', { name: /Sanitization/i })).not.toBeInTheDocument();
     expect(screen.getByTestId('tts-planner-run')).toBeDisabled();

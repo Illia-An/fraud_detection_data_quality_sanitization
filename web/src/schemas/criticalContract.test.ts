@@ -10,7 +10,6 @@ import { z } from 'zod';
 
 import { healthResponseSchema, processResponseSchema } from './api';
 import { planResponseSchema } from './plan';
-import { kitchenBeforeAfterSchema } from './ttsKitchen';
 import { ttsKpiPanelSchema } from './ttsKpiPanel';
 import { ttsPlanResponseSchema } from './ttsPlan';
 
@@ -27,7 +26,6 @@ const zodBySchema: Record<string, z.ZodTypeAny> = {
   TtsPlanResponse: ttsPlanResponseSchema,
   // AP panel uses the shared panel schema (preset may be "ap").
   TtsKpiApPanelResponse: ttsKpiPanelSchema,
-  KitchenBeforeAfterResponse: kitchenBeforeAfterSchema,
 };
 
 function schemaShapeKeys(schema: z.ZodTypeAny): string[] | null {

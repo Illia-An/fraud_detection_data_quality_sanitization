@@ -1,6 +1,6 @@
 from sqlalchemy import Engine
 
-from db.config import get_settings, resolve_tts_database_url
+from db.config import get_settings
 
 
 def get_engine() -> Engine:
@@ -8,10 +8,3 @@ def get_engine() -> Engine:
     from backend.data_access import get_cached_engine
 
     return get_cached_engine(get_settings().database_url)
-
-
-def get_tts_engine() -> Engine:
-    """Cached engine for TTS McKitiBump (``TTS_DATABASE_URL`` or ``DATABASE_URL``)."""
-    from backend.data_access import get_cached_engine
-
-    return get_cached_engine(resolve_tts_database_url())

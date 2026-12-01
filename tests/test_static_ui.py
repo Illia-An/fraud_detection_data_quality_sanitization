@@ -42,6 +42,7 @@ def test_mount_frontend_serves_index(tmp_path: Path) -> None:
     assert client.get("/").text == "<html>ok</html>"
     assert client.get("/asset.txt").text == "a"
     assert client.get("/planner").text == "<html>ok</html>"
+    assert client.get("/api/v1/not-found").status_code == 404
 
 
 def test_safe_dist_file_blocks_traversal(tmp_path: Path) -> None:
