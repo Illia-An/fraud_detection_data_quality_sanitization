@@ -27,7 +27,6 @@ export const CONTROLS_RAIL_ROUTE = {
   sanitization: '/',
   planner: '/planner',
   ttsPlanner: '/planner-tts',
-  ttsKitchen: '/tts-kitchen',
 } as const;
 
 export type ControlsRailRouteKey =

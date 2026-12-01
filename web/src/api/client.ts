@@ -50,10 +50,6 @@ import {
   type TtsKpiPanel,
   type TtsKpiPreset,
 } from '../schemas/ttsKpiPanel';
-import {
-  kitchenBeforeAfterSchema,
-  type KitchenBeforeAfter,
-} from '../schemas/ttsKitchen';
 
 export class ApiError extends Error {
   constructor(
@@ -262,12 +258,4 @@ export function fetchTtsKpiPanel(preset: TtsKpiPreset): Promise<TtsKpiPanel> {
 
 export function fetchTtsKpiFromAp(): Promise<TtsKpiPanel> {
   return fetchJson(`${API_BASE_URL}${API_PREFIX}/tts-kpi/ap`, ttsKpiPanelSchema);
-}
-
-export function fetchKitchenBeforeAfter(minSec: number): Promise<KitchenBeforeAfter> {
-  const params = new URLSearchParams({ min_sec: String(minSec) });
-  return fetchJson(
-    `${API_BASE_URL}${API_PREFIX}/tts-kitchen/before-after?${params}`,
-    kitchenBeforeAfterSchema,
-  );
 }

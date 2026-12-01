@@ -46,20 +46,6 @@
         "row_count",
         "rows"
       ]
-    },
-    {
-      "method": "get",
-      "path": "/api/v1/tts-kitchen/before-after",
-      "schema": "KitchenBeforeAfterResponse",
-      "critical_keys": [
-        "period_start",
-        "period_end",
-        "tts_min_sec",
-        "network",
-        "network_months",
-        "by_store",
-        "by_meit"
-      ]
     }
   ]
 }

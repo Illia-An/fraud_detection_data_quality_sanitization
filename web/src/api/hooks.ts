@@ -8,7 +8,6 @@ import {
   fetchSampleDb,
   fetchTtsKpiFromAp,
   fetchTtsKpiPanel,
-  fetchKitchenBeforeAfter,
   fetchTtsPlanBounds,
   postPlan,
   postPlanVersion,
@@ -27,7 +26,6 @@ import type { SimulationAdjustRequest } from '../schemas/cumulativePlan';
 import type { PlanRequest } from '../schemas/plan';
 import type { TtsPlanRequest } from '../schemas/ttsPlan';
 import type { TtsKpiPreset } from '../schemas/ttsKpiPanel';
-import type { KitchenBeforeAfter } from '../schemas/ttsKitchen';
 
 export const queryKeys = {
   health: ['health'] as const,
@@ -147,11 +145,5 @@ export function useLoadTtsKpiPanel() {
 export function useLoadTtsKpiFromAp() {
   return useMutation({
     mutationFn: () => fetchTtsKpiFromAp(),
-  });
-}
-
-export function useKitchenBeforeAfter() {
-  return useMutation({
-    mutationFn: (minSec: number): Promise<KitchenBeforeAfter> => fetchKitchenBeforeAfter(minSec),
   });
 }

@@ -152,10 +152,9 @@ Reference: <figma-node-link node-id="41:2349">Navigation rail</figma-node-link>.
 - Gap between primary items: 8 px.
 - Primary item order:
   1. Sanitization.
-  2. Kitchen TTS.
-  3. Planner — active.
-  4. TTS Planner.
-  5. Documentation.
+  2. Planner — active.
+  3. TTS Planner.
+  4. Documentation.
 - Product tour and About PoC are bottom-aligned inside a flexible support group.
 - Support items: 32 px high.
 - Gap between support items: 8 px.
