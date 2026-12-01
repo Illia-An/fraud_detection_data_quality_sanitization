@@ -106,7 +106,6 @@ import { usePlannerRuntimeStore } from '../store/plannerRuntimeStore';
 import { usePlannerScenarioStore } from '../store/plannerScenarioStore';
 import { PlannerPageShell } from '../components/planner/PlannerPageShell';
 import { useCollapsedPlayReveal } from '../components/planner/useCollapsedPlayReveal';
-import { usePlannerOnboardingShell } from '../components/planner/usePlannerOnboardingShell';
 import { useAnswerShell } from '../components/planner/useAnswerShell';
 import {
   fivePercentGoalClamps,
@@ -153,8 +152,6 @@ export function PlannerPage() {
 
   const [controlsOpen, setControlsOpen] = useControlsRailOpen(CONTROLS_RAIL_ROUTE.planner);
   const showCollapsedPlay = useCollapsedPlayReveal(controlsOpen);
-  /** Onboarding still toggles this; At-risk is a full second viewport (no accordion). */
-  const [, setAtRiskExpanded] = useState(false);
   const atRiskScreenRef = useRef<HTMLDivElement | null>(null);
   const { excelExporting, excelExportError, exportExcel } = usePlannerExcelExport();
   const slopeLayers = useMemo(
@@ -167,9 +164,6 @@ export function PlannerPage() {
   const [sliceAdoptedAt, setSliceAdoptedAt] = useState<string | null>(null);
   const [panelRefreshNote, setPanelRefreshNote] = useState(false);
   const [resimNote, setResimNote] = useState<'ok' | 'failed' | 'need_run' | null>(null);
-
-  // Expand/collapse rail & At-risk so tour targets stay visible without covering Hero on Back.
-  usePlannerOnboardingShell({ prefix: 'planner', setControlsOpen, setAtRiskExpanded });
 
   const panel = useMemo(() => {
     if (!processResult) {
@@ -710,7 +704,6 @@ export function PlannerPage() {
         <Card
           variant="outlined"
           data-testid="allocation-levers"
-          data-onboarding="planner-levers"
           sx={{
             flex: { xs: 'none', md: 1 },
             minHeight: { md: 0 },
@@ -1462,7 +1455,6 @@ export function PlannerPage() {
                 >
                   <Card
                     variant="outlined"
-                    data-onboarding="planner-hero"
                     data-testid="planner-slope-cumulative"
                     data-density="viewport"
                     sx={{
@@ -1569,7 +1561,6 @@ export function PlannerPage() {
               >
                 <AtRiskPanelsSection
                   testId="planner-at-risk-sheet"
-                  onboardingId="planner-at-risk"
                   plan={planForMonitoring}
                   heatmapPlan={planForHeatmap ?? undefined}
                   approvedPlan={approvedPlan}
@@ -1631,7 +1622,6 @@ export function PlannerPage() {
             >
               <Card
                 variant="outlined"
-                data-onboarding="planner-hero"
                 data-testid="planner-slope-cumulative"
                 sx={{
                   flex: '0 0 auto',

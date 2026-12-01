@@ -1,7 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { dismissOnboarding } from './dismissOnboarding';
-
 async function waitForApiOk(page: Page) {
   await expect(page.getByText('API: ok')).toBeVisible({ timeout: 30_000 });
 }
@@ -10,7 +8,6 @@ test.describe.configure({ timeout: 120_000 });
 
 test.describe('TTS Planner e2e (T-09 / J4)', () => {
   test('opens TTS Planner from nav and loads AP baseline controls', async ({ page }) => {
-    await dismissOnboarding(page);
     await page.goto('/');
     await waitForApiOk(page);
 

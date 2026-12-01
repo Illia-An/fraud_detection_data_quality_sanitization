@@ -59,7 +59,6 @@ import {
 } from '../schemas/ttsPlan';
 import { PlannerPageShell } from '../components/planner/PlannerPageShell';
 import { useAnswerShell } from '../components/planner/useAnswerShell';
-import { usePlannerOnboardingShell } from '../components/planner/usePlannerOnboardingShell';
 import { useReferenceSelection } from '../components/planner/useReferenceSelection';
 import {
   availablePeriodReferences,
@@ -140,12 +139,7 @@ export function TtsPlannerPage() {
   } = useAnswerShell<TtsPlan, TtsPlanParams>();
   const [asOfYear, setAsOfYear] = useState<number | null>(null);
   const [asOfMonth, setAsOfMonth] = useState<number | null>(null);
-  /** Onboarding still toggles this; panels are always visible (no accordion). */
-  const [, setAtRiskExpanded] = useState(false);
   const { excelExporting, excelExportError, exportExcel } = usePlannerExcelExport();
-
-  // Expand/collapse rail & At-risk so tour targets stay visible without covering Hero on Back.
-  usePlannerOnboardingShell({ prefix: 'tts-planner', setControlsOpen, setAtRiskExpanded });
 
   const params: TtsPlanParams = {
     trajectory,
@@ -439,7 +433,6 @@ export function TtsPlannerPage() {
           <Card
             variant="outlined"
             data-testid="tts-allocation-levers"
-            data-onboarding="tts-planner-levers"
             sx={{
               flex: { xs: 'none', md: 1 },
               minHeight: { md: 0 },
@@ -815,7 +808,6 @@ export function TtsPlannerPage() {
                 <Card
                   variant="outlined"
                   data-testid="tts-planner-hero"
-                  data-onboarding="tts-planner-hero"
                   sx={{
                     flex: 1,
                     width: '100%',
@@ -875,7 +867,6 @@ export function TtsPlannerPage() {
               {monitoring ? (
                 <AtRiskPanelsSection
                   testId="tts-planner-at-risk"
-                  onboardingId="tts-planner-at-risk"
                   plan={draftPlan}
                   approvedPlan={approvedPlan}
                   baselineRows={baselineRows.map((row) => ({
@@ -893,7 +884,6 @@ export function TtsPlannerPage() {
                     setAsOfMonth(month);
                   }}
                   onInspect={(storeId) => selectStore(storeId)}
-                  inspectOnboardingId="tts-planner-inspect"
                 />
               ) : null}
             </Box>
@@ -903,7 +893,6 @@ export function TtsPlannerPage() {
             <Card
               variant="outlined"
               data-testid="tts-planner-hero"
-              data-onboarding="tts-planner-hero"
               sx={{ flexShrink: 0 }}
             >
               <CardHeader title={t('planner.heroTitle')} subheader={t('planner.heroSub')} />
@@ -914,7 +903,6 @@ export function TtsPlannerPage() {
             <Card
               variant="outlined"
               data-testid="tts-planner-at-risk"
-              data-onboarding="tts-planner-at-risk"
               sx={{ flexShrink: 0 }}
             >
               <CardHeader title={t('planner.atRiskTitle')} />

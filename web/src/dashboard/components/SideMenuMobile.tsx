@@ -34,7 +34,7 @@ export default function SideMenuMobile({ open, toggleDrawer }: SideMenuMobilePro
         </Stack>
         <Divider />
         <Stack sx={{ flexGrow: 1 }}>
-          <MenuContent surface="mobile" />
+          <MenuContent />
         </Stack>
       </Stack>
     </Drawer>

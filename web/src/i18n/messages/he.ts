@@ -727,63 +727,6 @@ export const he: Record<MessageKey, string> = {
   'planner.hero.captionPressureMin':
     'תצוגת לחץ · YTD מ־{yearStart} · מעבר בעובדה האחרונה ({lastFact}) · H עד חודש יעד התוכנית ({horizonEnd}) · הזוג הנדרש מחושב מחדש כשמופיעים חודשים חדשים · יעד {target}. גלילה אופקית במידת הצורך · גלגלת עכבר לזום · לחיצה כפולה לאיפוס. לחצו על תוויות המקרא להצגה/הסתרה · העבירו עכבר לטיפים קצרים.',
 
-  // —— Onboarding tour ——
-  'nav.tour': 'סיור במוצר',
-  'onboarding.progress': 'שלב {current} מתוך {total}',
-  'onboarding.start': 'התחלת סיור',
-  'onboarding.next': 'הבא',
-  'onboarding.back': 'הקודם',
-  'onboarding.skipTour': 'דילוג על הסיור',
-  'onboarding.exit': 'יציאה מהסיור',
-  'onboarding.finish': 'חזרה ללוח הבקרה',
-  'onboarding.welcome.title': 'מנתונים לתוכנית KPI',
-  'onboarding.welcome.body':
-    'למדו איך לסקור נתוני סקר מנוקים, לבנות תוכנית KPI של 5%, ולתכנן דקות TTS.',
-  'onboarding.workspace.title': 'סביבת האנליטיקה שלכם',
-  'onboarding.workspace.body':
-    'השתמשו בניווט הצדדי לסניטציה, מתכנן ומתכנן TTS.',
-  'onboarding.sanitizationIntro.title': 'הבינו את איכות הנתונים',
-  'onboarding.sanitizationIntro.body':
-    'בחרו כאן מקור נתוני סקר, ואז הריצו תרחיש כדי לראות איך כללי הסינון משפיעים על הנתונים לניתוח.',
-  'onboarding.sanitizationControls.title': 'פקדי סניטציה',
-  'onboarding.sanitizationControls.body':
-    'שכבות ידניות קובעות עד כמה אגרסיבי הסינון. חבילות תרחישים ממלאות אותן עבורכם; ערכו כאן כשצריך כללים מותאמים, ואז Run Scenario. הסיור לא משנה ספים ולא מריץ pipeline במקומכם.',
-  'onboarding.sanitizationResults.title': 'הבינו מה השתנה',
-  'onboarding.sanitizationResults.body':
-    'לאחר הרצה, סקרו את השפעת ה־KPI, תרשים הסניפים ושלבי ה־pipeline. תשובות שנפסלו לפי כללי הסינון — לא כל פסילה היא הונאה מאושרת.',
-  'onboarding.sanitizationInspect.title': 'בדקו סניף בפירוט',
-  'onboarding.sanitizationInspect.body':
-    'פתחו Inspect כדי להיכנס לסניף אחד: חודשים מסומנים, הקשר בתרשים, ואיך הסינון שינה את הציון. השתמשו בזה כששינוי KPI ברשת דורש הסבר ברמת סניף — תשובות שנפסלו עדיין לפי כללים, לא פסק דין הונאה.',
-  'onboarding.plannerEntry.title': 'הפכו נתונים מנוקים לתוכנית',
-  'onboarding.plannerEntry.body':
-    'פתחו את המתכנן כדי לבנות תוכנית שיפור סניפים על בסיס Q10012 מנוקה מסניטציה.',
-  'onboarding.plannerHero.title': 'הבינו את תוכנית ה־KPI',
-  'onboarding.plannerHero.body':
-    'תרשים ההערכה מציג היסטוריה מנוקה, נקודת as-of, מסלול נדרש ליעד וטיוטת התוכנית. השתמשו במקרא כדי להתמקד בסדרות החשובות.',
-  'onboarding.plannerLevers.title': 'פקדי תוכנית ומנופים ידניים',
-  'onboarding.plannerLevers.body':
-    'יעד, אופק ומגבלות שיפור חודשי מניעים את הטיוטה. התחילו מחבילות או שאלות, ואז כוונו Manual levers כאן לפני Run simulation. Advanced allocator נשאר מכווץ עד שצריך — הסיור לא מריץ תוכנית במקומכם.',
-  'onboarding.plannerAtRisk.title': 'תעדפו את רשימת At-risk',
-  'onboarding.plannerAtRisk.body':
-    'לאחר סימולציה, רשימת החריגים At-risk מדרגת סניפים Behind או Ahead ביחס לתוכנית ב־as-of. הרחיבו אותה כדי לסנן Behind מול All Stores ולסרוק gap, streak ו־MoM — זו תור העבודה שלכם, לא כל הרשת.',
-  'onboarding.plannerInspect.title': 'Inspect לסניף מהתוכנית',
-  'onboarding.plannerInspect.body':
-    'לחצו Inspect בשורה כדי לפתוח את מגירת הסניף: תרשים הערכה, estimate מול actual, ו־sandbox אופציונלי ל־what-if. מעבר בשלבים בסיור לא מחיל טיוטה — Inspect לקריאה ולניסויים מכוונים בלבד.',
-  'onboarding.ttsPlannerEntry.title': 'תכננו גם דקות TTS',
-  'onboarding.ttsPlannerEntry.body':
-    'פתחו את מתכנן TTS כדי להקצות דקות שירות חודשיות מנתוני AP.',
-  'onboarding.ttsPlannerLevers.title': 'פקדי תוכנית TTS',
-  'onboarding.ttsPlannerLevers.body':
-    'הדקות נטענות מ-AP בפתיחת העמוד. הגדירו יעד, אופק ומנופים ידניים כאן, ואז Run. דקות נמוכות עדיפות. הסיור לא מריץ תוכנית במקומכם.',
-  'onboarding.ttsPlannerHero.title': 'הבינו את תרשים תוכנית ה-TTS',
-  'onboarding.ttsPlannerHero.body':
-    'לאחר הרצה, תרשים ההערכה מציג היסטוריה, נקודת as-of, המסלול הנדרש וטיוטה בדקות. השתמשו במקרא כדי להתמקד בסדרות החשובות.',
-  'onboarding.ttsPlannerAtRisk.title': 'תעדפו At-risk של TTS',
-  'onboarding.ttsPlannerAtRisk.body':
-    'לאחר סימולציה, At-risk מדרג סניפים Behind או Ahead ביחס לתוכנית TTS ב־as-of. הרחיבו כדי לסרוק פערים — זו תור העבודה לדקות, לא כל הרשת.',
-  'onboarding.ttsPlannerInspect.title': 'Inspect לסניף מתוכנית ה-TTS',
-  'onboarding.ttsPlannerInspect.body':
-    'לחצו Inspect בשורה כדי לפתוח את מגירת הסניף לתוכנית זו. מעבר בשלבים בסיור לא מחיל טיוטה — Inspect לקריאה ולניסויים מכוונים בלבד.',
   'ttsPlanner.needBaseline':
     'קוראים דקות TTS מ-AP.',
   'ttsPlanner.loadSample': 'טען דגימה',
@@ -868,7 +811,4 @@ export const he: Record<MessageKey, string> = {
   'ttsPlanner.legend.target': 'יעד',
   'ttsPlanner.kpi.final': 'סופי',
 
-  'onboarding.complete.title': 'אתם מוכנים להתחיל',
-  'onboarding.complete.body':
-    'אתם יודעים איך לכוון סניטציה ושני המתכננים, לסקור תוצאות, להשתמש ב־Inspect ולנווט ב־At-risk. אפשר להפעיל מחדש את הסיור בכל עת מתפריט הניווט.',
 };

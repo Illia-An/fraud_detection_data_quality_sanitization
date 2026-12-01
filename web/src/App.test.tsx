@@ -1,7 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
-import { resetOnboardingStoreForTests, useOnboardingStore } from './onboarding';
 
 vi.mock('./components/layout/ApiStatusChip', () => ({
   ApiStatusChip: () => null,
@@ -14,13 +13,6 @@ vi.mock('./components/SampleDataPanel', () => ({
 describe('App', () => {
   beforeEach(() => {
     window.history.replaceState({}, '', '/');
-    resetOnboardingStoreForTests();
-    useOnboardingStore.setState({
-      status: 'dismissed',
-      stepId: null,
-      completedStepIds: [],
-      bootstrapped: true,
-    });
   });
 
   it('renders the application title', () => {
@@ -41,6 +33,16 @@ describe('App', () => {
       '/planner-tts',
     );
     expect(screen.queryByRole('link', { name: /Kitchen TTS/i })).not.toBeInTheDocument();
+    expect(screen.getAllByText('About PoC').length).toBeGreaterThan(0);
+  });
+
+  it('does not render Product Tour controls or UI', () => {
+    render(<App />);
+
+    expect(screen.queryByTestId('nav-restart-tour')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('onboarding-tour-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('onboarding-spotlight')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Product tour|Step \d+ of \d+/i)).not.toBeInTheDocument();
   });
 
   it('redirects the retired Documentation route to sanitization', async () => {

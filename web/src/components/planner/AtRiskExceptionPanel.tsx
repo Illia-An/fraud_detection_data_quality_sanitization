@@ -34,7 +34,6 @@ interface AtRiskExceptionPanelProps {
   unit: string;
   direction: MetricDirection;
   onInspect: (storeId: number) => void;
-  inspectOnboardingId: string;
   unreachableStoreIds?: ReadonlySet<number>;
   scrollRef?: RefObject<HTMLDivElement | null>;
   onScroll?: () => void;
@@ -49,7 +48,6 @@ export function AtRiskExceptionPanel({
   unit,
   direction,
   onInspect,
-  inspectOnboardingId,
   unreachableStoreIds,
   scrollRef,
   onScroll,
@@ -106,11 +104,7 @@ export function AtRiskExceptionPanel({
               <TableCell align="right" sx={atRiskHeadSx}>
                 {unit === 'min' ? t('ttsPlanner.atRisk.col.mom') : t('planner.atRisk.col.mom')}
               </TableCell>
-              <TableCell
-                align="right"
-                sx={atRiskHeadSx}
-                {...(rows.length === 0 ? { 'data-onboarding': inspectOnboardingId } : {})}
-              >
+              <TableCell align="right" sx={atRiskHeadSx}>
                 {t('planner.atRisk.col.action')}
               </TableCell>
             </TableRow>
@@ -125,7 +119,7 @@ export function AtRiskExceptionPanel({
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((row, rowIndex) => {
+              rows.map((row) => {
                 const negativeGap = row.gapPp != null && row.gapPp < 0;
                 const momWorse = momIsDeterioration(row.momPp, direction);
                 return (
@@ -221,7 +215,6 @@ export function AtRiskExceptionPanel({
                         color="primary"
                         endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
                         onClick={() => onInspect(row.storeId)}
-                        {...(rowIndex === 0 ? { 'data-onboarding': inspectOnboardingId } : {})}
                         sx={{
                           fontWeight: 600,
                           textTransform: 'none',

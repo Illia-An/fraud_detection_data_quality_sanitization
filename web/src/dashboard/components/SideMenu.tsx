@@ -98,7 +98,7 @@ export default function SideMenu() {
           flexDirection: 'column',
         }}
       >
-        <MenuContent collapsed={!open} surface="desktop" />
+        <MenuContent collapsed={!open} />
       </Box>
     </MuiDrawer>
   );

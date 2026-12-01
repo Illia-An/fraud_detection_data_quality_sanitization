@@ -25,8 +25,6 @@ interface PlannerAtRiskDockProps {
   aheadCount: number;
   /** `data-testid` of the dock (differs per planner). */
   testId: string;
-  /** `data-onboarding` anchor of the dock (differs per planner). */
-  onboardingId: string;
   /** Planner reserves the scrollbar gutter; TTS planner never did. */
   stableScrollbar?: boolean;
   /**
@@ -65,7 +63,6 @@ export function PlannerAtRiskDock({
   behindCount,
   aheadCount,
   testId,
-  onboardingId,
   stableScrollbar = false,
   placement = 'overlay',
   children,
@@ -76,7 +73,6 @@ export function PlannerAtRiskDock({
     return (
       <Box
         data-testid={testId}
-        data-onboarding={onboardingId}
         data-placement="flow"
         data-expanded={expanded ? 'true' : 'false'}
         sx={{
@@ -160,7 +156,6 @@ export function PlannerAtRiskDock({
   return (
     <Box
       data-testid={testId}
-      data-onboarding={onboardingId}
       data-placement="overlay"
       data-expanded={expanded ? 'true' : 'false'}
       sx={{
