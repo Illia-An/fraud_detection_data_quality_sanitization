@@ -33,7 +33,6 @@ export interface AtRiskPanelsSectionProps {
   asOfOptions: { year: number; month: number }[];
   onAsOfChange: (year: number, month: number) => void;
   onInspect: (storeId: number) => void;
-  inspectOnboardingId?: string;
   unreachableStoreIds?: ReadonlySet<number>;
   unreachableHints?: readonly UnreachableHint[];
   onApplyLiftBehind?: () => void;
@@ -44,9 +43,8 @@ export interface AtRiskPanelsSectionProps {
   networkTarget?: number | null;
   /** Optional banner above the filter bar (e.g. slope pending). */
   pendingBanner?: ReactNode;
-  /** Root anchors for onboarding / page tests. */
+  /** Root test identifier. */
   testId?: string;
-  onboardingId?: string;
 }
 
 /**
@@ -62,7 +60,6 @@ export function AtRiskPanelsSection({
   asOfOptions,
   onAsOfChange,
   onInspect,
-  inspectOnboardingId = 'planner-inspect',
   unreachableStoreIds,
   unreachableHints = [],
   onApplyLiftBehind,
@@ -73,7 +70,6 @@ export function AtRiskPanelsSection({
   networkTarget = null,
   pendingBanner,
   testId = 'atrisk-exception-table',
-  onboardingId = 'planner-at-risk',
 }: AtRiskPanelsSectionProps) {
   const t = useT();
   const unit = plan.unit;
@@ -92,7 +88,6 @@ export function AtRiskPanelsSection({
   return (
     <Stack
       data-testid={testId}
-      data-onboarding={onboardingId}
       spacing={0}
       sx={{
         width: '100%',
@@ -169,7 +164,6 @@ export function AtRiskPanelsSection({
             unit={unit}
             direction={plan.direction}
             onInspect={onInspect}
-            inspectOnboardingId={inspectOnboardingId}
             unreachableStoreIds={unreachableStoreIds}
             scrollRef={workbench.exceptionScrollRef}
           />

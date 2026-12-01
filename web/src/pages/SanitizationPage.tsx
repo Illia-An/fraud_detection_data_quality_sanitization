@@ -13,7 +13,6 @@ import {
 } from '../components/sanitization/scenarioUndo';
 import { usePipelineRunner } from '../hooks/usePipelineRunner';
 import { useT } from '../i18n';
-import { useOnboardingStore } from '../onboarding';
 import { defaultPipelineConfig, type PipelineConfig } from '../schemas/api';
 import {
   getSanitizationScenarioPack,
@@ -53,44 +52,11 @@ export function SanitizationPage() {
     CONTROLS_RAIL_ROUTE.sanitization,
   );
   const [showCollapsedPlay, setShowCollapsedPlay] = useState(false);
-  const onboardingStatus = useOnboardingStore((s) => s.status);
-  const onboardingStepId = useOnboardingStore((s) => s.stepId);
   const runner = usePipelineRunner(pipelineConfig);
 
-  // Keep the controls rail open when the tour spotlights sample / tiers.
-  useEffect(() => {
-    if (onboardingStatus !== 'active') {
-      return;
-    }
-    if (
-      onboardingStepId === 'sanitization-intro' ||
-      onboardingStepId === 'sanitization-controls'
-    ) {
-      setControlsOpen(true);
-    }
-    if (onboardingStepId === 'sanitization-intro') {
-      const timerId = window.setTimeout(() => {
-        document
-          .querySelector<HTMLElement>('[data-onboarding="sanitization-sample"]')
-          ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      }, 50);
-      return () => window.clearTimeout(timerId);
-    }
-    if (onboardingStepId === 'sanitization-controls') {
-      // Defer until rail is open and layout paints — ConfigForm sits below packs.
-      const timerId = window.setTimeout(() => {
-        controlsPanelRef.current?.scrollIntoView({
-          block: 'center',
-          behavior: 'smooth',
-        });
-      }, 50);
-      return () => window.clearTimeout(timerId);
-    }
-  }, [onboardingStatus, onboardingStepId, setControlsOpen]);
   const pendingRunConfigRef = useRef<PipelineConfig | null>(null);
   const pendingPackAnswerRef = useRef<SanitizationScenarioPackId | null>(null);
   const packsPanelRef = useRef<HTMLDivElement | null>(null);
-  const controlsPanelRef = useRef<HTMLDivElement | null>(null);
   const pendingScrollToPacksRef = useRef(false);
   const handleRunRef = useRef(runner.handleRun);
   handleRunRef.current = runner.handleRun;
@@ -301,7 +267,7 @@ export function SanitizationPage() {
                   onApply={handleApplyScenarioPack}
                 />
               </Box>
-              <Box ref={controlsPanelRef}>
+              <Box>
                 <Typography
                   variant="overline"
                   color="text.secondary"

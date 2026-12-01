@@ -84,11 +84,10 @@ describe('PlannerPageShell', () => {
 });
 
 describe('PlannerAtRiskDock', () => {
-  it('renders anchors, counts and the table slot', () => {
+  it('renders counts and the table slot', () => {
     renderWithTheme(
       <PlannerAtRiskDock
         testId="dock"
-        onboardingId="dock-onboarding"
         expanded
         onExpandedChange={() => {}}
         behindCount={3}
@@ -98,7 +97,6 @@ describe('PlannerAtRiskDock', () => {
       </PlannerAtRiskDock>,
     );
     const dock = screen.getByTestId('dock');
-    expect(dock).toHaveAttribute('data-onboarding', 'dock-onboarding');
     expect(dock).toContainElement(screen.getByTestId('table-slot'));
   });
 
@@ -107,7 +105,6 @@ describe('PlannerAtRiskDock', () => {
     renderWithTheme(
       <PlannerAtRiskDock
         testId="dock"
-        onboardingId="dock-onboarding"
         expanded={false}
         onExpandedChange={onExpandedChange}
         behindCount={1}
@@ -125,7 +122,6 @@ describe('PlannerAtRiskDock', () => {
       <PlannerAtRiskDock
         placement="flow"
         testId="dock"
-        onboardingId="dock-onboarding"
         expanded
         onExpandedChange={() => {}}
         behindCount={0}
@@ -146,7 +142,6 @@ describe('PlannerAtRiskDock', () => {
       <PlannerAtRiskDock
         placement="flow"
         testId="dock"
-        onboardingId="dock-onboarding"
         expanded={false}
         onExpandedChange={() => {}}
         behindCount={0}
@@ -167,7 +162,6 @@ describe('PlannerAtRiskDock', () => {
       <PlannerAtRiskDock
         placement="flow"
         testId="dock"
-        onboardingId="dock-onboarding"
         expanded={false}
         onExpandedChange={onExpandedChange}
         behindCount={1}
