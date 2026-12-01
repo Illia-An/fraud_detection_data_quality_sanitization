@@ -4,7 +4,6 @@ export const en = {
   'nav.sanitization': 'Sanitization',
   'nav.planner': 'Planner',
   'nav.ttsPlanner': 'TTS Planner',
-  'nav.documentation': 'Documentation',
   'nav.about': 'About PoC',
   'nav.collapse': 'Collapse navigation',
   'nav.expand': 'Expand navigation',
@@ -20,9 +19,6 @@ export const en = {
   'header.ttsPlanner.title': 'TTS Planner',
   'header.ttsPlanner.subtitle':
     'Build a store plan on monthly TTS minutes. Lower is better.',
-  'header.documentation.title': 'Documentation',
-  'header.documentation.subtitle':
-    'Pipeline tiers, research reports, and API references',
 
   'api.checking': 'API: checking…',
   'api.offline': 'API: offline',
@@ -760,7 +756,7 @@ export const en = {
     'Learn how to review cleaned survey data, build a 5% KPI plan, and plan TTS minutes.',
   'onboarding.workspace.title': 'Your analytics workspace',
   'onboarding.workspace.body':
-    'Use the side navigation for Sanitization, Planner, TTS Planner, and Documentation.',
+    'Use the side navigation for Sanitization, Planner, and TTS Planner.',
   'onboarding.sanitizationIntro.title': 'Understand your data quality',
   'onboarding.sanitizationIntro.body':
     'Choose a survey data source here, then run a scenario to see how filtering rules affect the dataset used for analysis.',

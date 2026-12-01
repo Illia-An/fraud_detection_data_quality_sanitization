@@ -1,6 +1,5 @@
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import SpeedRoundedIcon from '@mui/icons-material/SpeedRounded';
-import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import ScienceRoundedIcon from '@mui/icons-material/ScienceRounded';
 import InfoRoundedIcon from '@mui/icons-material/InfoRounded';
 import TourRoundedIcon from '@mui/icons-material/TourRounded';
@@ -45,7 +44,6 @@ const mainListItems: {
     path: '/planner-tts',
     onboarding: 'nav-tts-planner',
   },
-  { textKey: 'nav.documentation', icon: <MenuBookRoundedIcon />, path: '/documentation' },
 ];
 
 function isSelectedPath(currentPath: string, itemPath: string): boolean {

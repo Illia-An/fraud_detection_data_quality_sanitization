@@ -20,10 +20,6 @@ const PAGE_HEADER_KEYS: Record<string, { title: MessageKey; subtitle: MessageKey
     title: 'header.ttsPlanner.title',
     subtitle: 'header.ttsPlanner.subtitle',
   },
-  '/documentation': {
-    title: 'header.documentation.title',
-    subtitle: 'header.documentation.subtitle',
-  },
 };
 
 function resolvePageHeaderKeys(pathname: string): { title: MessageKey; subtitle: MessageKey } {

@@ -1,7 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { resetOnboardingStoreForTests, useOnboardingStore } from './onboarding';
+
+vi.mock('./components/layout/ApiStatusChip', () => ({
+  ApiStatusChip: () => null,
+}));
+
+vi.mock('./components/SampleDataPanel', () => ({
+  SampleDataPanel: () => null,
+}));
 
 describe('App', () => {
   beforeEach(() => {
@@ -20,17 +28,32 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Survey Sanitization');
   });
 
-  it('exposes Documentation in the side menu (How it works lives there)', () => {
+  it('omits Documentation and preserves primary navigation links', () => {
     render(<App />);
-    expect(screen.getByRole('link', { name: /Documentation/i })).toBeInTheDocument();
-    expect(screen.queryByText(/How it works/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Documentation/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Sanitization$/i })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /^Planner$/i })).toHaveAttribute(
+      'href',
+      '/planner',
+    );
+    expect(screen.getByRole('link', { name: /TTS Planner/i })).toHaveAttribute(
+      'href',
+      '/planner-tts',
+    );
+    expect(screen.queryByRole('link', { name: /Kitchen TTS/i })).not.toBeInTheDocument();
   });
 
-  it('exposes Planner in the side menu', () => {
+  it('redirects the retired Documentation route to sanitization', async () => {
+    window.history.pushState({}, '', '/documentation');
     render(<App />);
-    expect(screen.getByRole('link', { name: /^Planner$/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /TTS Planner/i })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Kitchen TTS/i })).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/');
+    });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Survey Sanitization',
+    );
+    expect(screen.queryByText('Research reports')).not.toBeInTheDocument();
   });
 
   it('redirects the removed Kitchen route to sanitization', async () => {
