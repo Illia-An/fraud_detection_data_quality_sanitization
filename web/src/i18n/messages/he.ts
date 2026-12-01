@@ -5,7 +5,6 @@ export const he: Record<MessageKey, string> = {
   'nav.sanitization': 'סניטציה',
   'nav.planner': 'מתכנן',
   'nav.ttsPlanner': 'מתכנן TTS',
-  'nav.documentation': 'תיעוד',
   'nav.about': 'אודות PoC',
   'nav.collapse': 'כווץ ניווט',
   'nav.expand': 'הרחב ניווט',
@@ -18,8 +17,6 @@ export const he: Record<MessageKey, string> = {
   'header.planner.subtitle': 'בניית תוכנית שיפור סניפים על בסיס Q10012 מנוקה',
   'header.ttsPlanner.title': 'מתכנן TTS',
   'header.ttsPlanner.subtitle': 'בניית תוכנית סניפים על דקות TTS חודשיות. נמוך יותר עדיף.',
-  'header.documentation.title': 'תיעוד',
-  'header.documentation.subtitle': 'שכבות Pipeline, דוחות מחקר והפניות API',
 
   'api.checking': 'API: בודק…',
   'api.offline': 'API: לא זמין',
@@ -744,7 +741,7 @@ export const he: Record<MessageKey, string> = {
     'למדו איך לסקור נתוני סקר מנוקים, לבנות תוכנית KPI של 5%, ולתכנן דקות TTS.',
   'onboarding.workspace.title': 'סביבת האנליטיקה שלכם',
   'onboarding.workspace.body':
-    'השתמשו בניווט הצדדי לסניטציה, מתכנן, מתכנן TTS ותיעוד.',
+    'השתמשו בניווט הצדדי לסניטציה, מתכנן ומתכנן TTS.',
   'onboarding.sanitizationIntro.title': 'הבינו את איכות הנתונים',
   'onboarding.sanitizationIntro.body':
     'בחרו כאן מקור נתוני סקר, ואז הריצו תרחיש כדי לראות איך כללי הסינון משפיעים על הנתונים לניתוח.',
