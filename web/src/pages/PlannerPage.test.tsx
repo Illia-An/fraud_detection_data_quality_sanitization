@@ -898,8 +898,9 @@ describe('PlannerPage Phase A', () => {
       useUiStore.setState({ processResult: sampleResult });
       usePlannerScenarioStore.getState().setDraftFromRun(storeMixPlan);
       renderPlanner();
-      fireEvent.click(screen.getByRole('button', { name: /Export & download/i }));
-      const excelButton = screen.getByRole('button', { name: /Export Excel/i });
+      const exportControls = within(screen.getByTestId('planner-export-disclosure'));
+      fireEvent.click(exportControls.getByRole('button', { name: /Export & download/i }));
+      const excelButton = exportControls.getByRole('button', { name: /Export Excel/i });
 
       fireEvent.click(excelButton);
       expect(request).toHaveBeenCalledOnce();
