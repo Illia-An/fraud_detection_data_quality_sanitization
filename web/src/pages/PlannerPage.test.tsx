@@ -854,19 +854,20 @@ describe('PlannerPage Phase A', () => {
     it('enables CSV for a draft and Excel only when a cleansed panel is available', () => {
       usePlannerScenarioStore.getState().setDraftFromRun(storeMixPlan);
       renderPlanner();
-      const disclosure = screen.getByRole('button', { name: /Export & download/i });
+      const exportControls = within(screen.getByTestId('planner-export-disclosure'));
+      const disclosure = exportControls.getByRole('button', { name: /Export & download/i });
 
       expect(disclosure).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(disclosure);
       expect(disclosure).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.getByRole('button', { name: /Export CSV/i })).toBeEnabled();
-      expect(screen.getByRole('button', { name: /Export Excel/i })).toBeDisabled();
+      expect(exportControls.getByRole('button', { name: /Export CSV/i })).toBeEnabled();
+      expect(exportControls.getByRole('button', { name: /Export Excel/i })).toBeDisabled();
 
       act(() => {
         useUiStore.setState({ processResult: sampleResult });
       });
 
-      expect(screen.getByRole('button', { name: /Export Excel/i })).toBeEnabled();
+      expect(exportControls.getByRole('button', { name: /Export Excel/i })).toBeEnabled();
     });
 
     it('downloads the draft as CSV and accepts it as the approved plan', () => {
@@ -1152,15 +1153,24 @@ describe('PlannerPage Phase A', () => {
     expect(screen.getByTestId('planner-planning-year-select')).toBeInTheDocument();
     expect(screen.getByTestId('planner-reference-month-advanced')).not.toBeVisible();
     expect(screen.getByTestId('planner-horizon-advanced')).not.toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: /Advanced controls/i }));
+    fireEvent.click(
+      within(screen.getByTestId('planner-advanced-controls')).getByRole('button', {
+        name: /Advanced controls/i,
+      }),
+    );
     expect(screen.getByTestId('planner-reference-month-advanced')).toBeVisible();
     expect(screen.getByTestId('planner-horizon-advanced')).toBeVisible();
     expect(screen.getByTestId('planner-allocation-mode')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Export & download/i }));
-    expect(screen.getByRole('button', { name: /Export CSV/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Export Excel/i })).toBeDisabled();
+    const exportControls = within(screen.getByTestId('planner-export-disclosure'));
+    fireEvent.click(exportControls.getByRole('button', { name: /Export & download/i }));
+    expect(exportControls.getByRole('button', { name: /Export CSV/i })).toBeDisabled();
+    expect(exportControls.getByRole('button', { name: /Export Excel/i })).toBeDisabled();
     expect(screen.getByTestId('planner-versions-disclosure')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Plan versions/i }));
+    fireEvent.click(
+      within(screen.getByTestId('planner-versions-disclosure')).getByRole('button', {
+        name: /Plan versions/i,
+      }),
+    );
     await waitFor(() => {
       expect(screen.getByTestId('planner-versions-empty')).toBeInTheDocument();
     });
