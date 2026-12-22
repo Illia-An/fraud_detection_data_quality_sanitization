@@ -1,29 +1,15 @@
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
 import ScienceRoundedIcon from '@mui/icons-material/ScienceRounded';
-import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
   Alert,
   Box,
   Button,
   Card,
   CardContent,
   CardHeader,
-  Chip,
   CircularProgress,
-  FormControl,
   IconButton,
-  InputLabel,
-  MenuItem,
-  Select,
-  Snackbar,
   Stack,
-  TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -39,11 +25,19 @@ import {
   useSavePlanVersion,
 } from '../api/hooks';
 import { AtRiskPanelsSection } from '../components/planner/AtRiskPanelsSection';
-import { activeAnswerLabelKey } from '../components/planner/activeAnswer';
 import { summarizeCleansedPanelSlice } from '../components/planner/cleansedPanelSlice';
 import { buildNetworkCumulativeSlopeLayers } from '../components/planner/cumulativeSlopeLayers';
+import { PlannerActionNotification } from '../components/planner/PlannerActionNotification';
+import { PlannerAdvancedControls } from '../components/planner/PlannerAdvancedControls';
+import { PlannerCleansedNotifications } from '../components/planner/PlannerCleansedNotifications';
 import { PlannerCleansedSliceBar } from '../components/planner/PlannerCleansedSliceBar';
+import { PlannerEmptyAnalytics } from '../components/planner/PlannerEmptyAnalytics';
+import { PlannerExportControls } from '../components/planner/PlannerExportControls';
+import { PlannerGlanceRow } from '../components/planner/PlannerGlanceRow';
+import { PlannerGoalControls } from '../components/planner/PlannerGoalControls';
+import { PlannerPlanActions } from '../components/planner/PlannerPlanActions';
 import { PlannerPlanVersionsPanel } from '../components/planner/PlannerPlanVersionsPanel';
+import { PlannerSlopeCharts } from '../components/planner/PlannerSlopeCharts';
 import {
   availablePlanningYears,
   cumulativeStartForPlanningYear,
@@ -58,30 +52,18 @@ import {
 } from '../components/planner/slopePlanBridge';
 import { canResimulateSlope, resolveResimAsOf } from '../components/planner/resimAfterFacts';
 import { buildPlanHistoryRows } from '../components/planner/planHistoryRows';
-import { SlopeCumulativePanel } from '../components/planner/SlopeCumulativePanel';
-import { SlopeMonthlyPanel } from '../components/planner/SlopeMonthlyPanel';
 import {
   FIGMA_CONTROLS_FIELD_GAP_PX,
   FIGMA_CONTROLS_PADDING_PX,
   FIGMA_CONTROLS_SECTION_GAP_PX,
-  FIGMA_FONT_MONO,
   FIGMA_RUN_BUTTON_HEIGHT_PX,
-  FIGMA_SECONDARY_BUTTON_HEIGHT_PX,
 } from '../components/planner/figmaPlannerLayout';
-import {
-  NETWORK_SLOPE_CARD_HEIGHT_OVERVIEW_PX,
-  NETWORK_SLOPE_CHART_GAP_PX,
-  PLANNER_ANALYTICS_PADDING_PX,
-  PLANNER_ANALYTICS_SECTION_GAP_PX,
-} from '../components/planner/slopeHeroShared';
 import { panelToSimulationFacts } from '../components/planner/panelToSimulationFacts';
-import { PlannerContextStrip } from '../components/planner/PlannerContextStrip';
 import {
   PLANNER_RUN_BLOCK_MESSAGE_KEYS,
   plannerRunBlockReason,
 } from '../components/planner/plannerRunGuards';
 import { useT } from '../i18n';
-import { SimulationSummaryKpis } from '../components/planner/SimulationSummaryKpis';
 import {
   buildExcelReportRequest,
   buildExcelReportRequestFromSimulation,
@@ -89,7 +71,6 @@ import {
 import { buildSanitizedPanelFromProcess } from '../schemas/sanitizedPanel';
 import {
   DEFAULT_PLAN_PARAMS,
-  periodLabel,
   type FivePercentPlan,
   type PlanParams,
 } from '../schemas/plan';
@@ -493,15 +474,7 @@ export function PlannerPage() {
     setSliceAdoptedAt(new Date().toISOString());
     setImpliedAdjustments([]);
     setResimNote(null);
-    if (
-      canResimulateSlope({
-        panel,
-        networkTarget: target,
-        asOf: resimAsOf,
-        hasPlanContext,
-      }) &&
-      resimAsOf != null
-    ) {
+    if (canResim && resimAsOf != null) {
       setPanelRefreshNote(false);
       refreshSlopeSimulation({
         networkTarget: target,
@@ -515,9 +488,76 @@ export function PlannerPage() {
     setResimNote('need_run');
   };
 
+  const resetPlanningContext = () => {
+    clearAll();
+    resetAnswerState();
+    setAsOfYear(null);
+    setAsOfMonth(null);
+    clearSlopeRuntime();
+  };
+
+  const handlePlanningYearChange = (nextYear: number) => {
+    setPlanningYear(nextYear);
+    resetPlanningContext();
+  };
+
+  const handleReferenceChange = (value: string) => {
+    const [y, m] = value.split('-').map(Number);
+    setReferenceYear(y);
+    setReferenceMonth(m);
+    resetPlanningContext();
+  };
+
+  const handleMonitoringAsOfChange = (year: number, month: number) => {
+    setAsOfYear(year);
+    setAsOfMonth(month);
+  };
+
   const openStoreInspect = (storeId: number) => {
     setMaxMonthlyImprove(params.max_monthly_improve);
     navigate(`/planner/store/${storeId}`);
+  };
+
+  const handleUnreachableInspect = () => {
+    const first = slopeSimulation?.unreachable[0];
+    atRiskScreenRef.current?.scrollIntoView({
+      block: 'start',
+      behavior: 'smooth',
+    });
+    if (first) {
+      openStoreInspect(first.store_id);
+    }
+  };
+
+  const handleInspectStore = () => {
+    const behindId = monitoring?.stores.find(
+      (row) => row.signal === 'behind_plan',
+    )?.store_id;
+    const storeId =
+      behindId ??
+      slopeSimulation?.unreachable[0]?.store_id ??
+      draftPlan?.projections[0]?.store_id;
+    if (storeId != null) {
+      openStoreInspect(storeId);
+    }
+  };
+
+  const handleRunSuccess = (next: FivePercentPlan, networkTarget: number) => {
+    setDraftFromRun(next);
+    setMixNote(null);
+    setActiveAnswer({ kind: 'manual' });
+    if (panel) {
+      const asOf =
+        slopeAsOfForPlanningYear(refs, planningYear, derivedFact) ??
+        derivedFact ??
+        defaultAsOf(next, panel);
+      setAsOfYear(asOf.year);
+      setAsOfMonth(asOf.month);
+      refreshSlopeSimulation({
+        networkTarget,
+        asOf,
+      });
+    }
   };
 
   const handleRun = () => {
@@ -547,22 +587,7 @@ export function PlannerPage() {
       },
       {
         onSuccess: (response) => {
-          const next = response.metrics.five_percent;
-          setDraftFromRun(next);
-          setMixNote(null);
-          setActiveAnswer({ kind: 'manual' });
-          if (panel) {
-            const asOf =
-              slopeAsOfForPlanningYear(refs, planningYear, derivedFact) ??
-              derivedFact ??
-              defaultAsOf(next, panel);
-            setAsOfYear(asOf.year);
-            setAsOfMonth(asOf.month);
-            refreshSlopeSimulation({
-              networkTarget: goal.target,
-              asOf,
-            });
-          }
+          handleRunSuccess(response.metrics.five_percent, goal.target);
         },
         onError: () => {
           setParams(undoSnap.params);
@@ -742,342 +767,59 @@ export function PlannerPage() {
                 canResimulate={canResim}
                 resimulatePending={simulationMutation.isPending}
               />
-              {panelRefreshNote ? (
-                <Alert
-                  severity="info"
-                  sx={{ py: 0.5 }}
-                  onClose={() => setPanelRefreshNote(false)}
-                  data-testid="planner-cleansed-refreshed"
-                >
-                  {t('planner.cleansed.refreshed')}
-                </Alert>
-              ) : null}
-              {resimNote === 'ok' ? (
-                <Alert
-                  severity="success"
-                  sx={{ py: 0.5 }}
-                  onClose={() => setResimNote(null)}
-                  data-testid="planner-resim-ok"
-                >
-                  {t('planner.cleansed.resimOk')}
-                </Alert>
-              ) : null}
-              {resimNote === 'failed' ? (
-                <Alert
-                  severity="error"
-                  sx={{ py: 0.5 }}
-                  onClose={() => setResimNote(null)}
-                  data-testid="planner-resim-failed"
-                >
-                  {t('planner.cleansed.resimFailed')}
-                </Alert>
-              ) : null}
-              {resimNote === 'need_run' ? (
-                <Alert
-                  severity="info"
-                  sx={{ py: 0.5 }}
-                  onClose={() => setResimNote(null)}
-                  data-testid="planner-resim-need-run"
-                >
-                  {t('planner.cleansed.resimNeedRun')}
-                </Alert>
-              ) : null}
-              <Stack spacing={1}>
-              <Typography
-                variant="overline"
-                color="text.secondary"
-                sx={{ letterSpacing: 0.8 }}
-              >
-                {t('planner.section.goalTime')}
-              </Typography>
-              <TextField
-                label={t('planner.target')}
-                type="text"
-                size="small"
-                fullWidth
-                value={targetText}
-                disabled={!baselineReady}
-                onChange={(e) => onTargetChange(e.target.value)}
-                onBlur={onTargetBlur}
-                inputProps={{
-                  inputMode: 'decimal',
-                  'aria-label': t('planner.target'),
-                  style: { fontFamily: FIGMA_FONT_MONO, textAlign: 'right' },
-                }}
-                helperText={t('planner.targetHint')}
+              <PlannerCleansedNotifications
+                panelRefreshNote={panelRefreshNote}
+                resimNote={resimNote}
+                onDismissRefresh={() => setPanelRefreshNote(false)}
+                onDismissResim={() => setResimNote(null)}
               />
-              <FormControl
-                fullWidth
-                size="small"
-                disabled={!baselineReady || planningYears.length === 0}
-              >
-                <InputLabel id="planning-year-label">{t('planner.planningYear')}</InputLabel>
-                <Select
-                  labelId="planning-year-label"
-                  label={t('planner.planningYear')}
-                  value={planningYears.includes(planningYear) ? planningYear : ''}
-                  onChange={(event) => {
-                    const nextYear = Number(event.target.value);
-                    setPlanningYear(nextYear);
-                    clearAll();
-                    resetAnswerState();
-                    setAsOfYear(null);
-                    setAsOfMonth(null);
-                    clearSlopeRuntime();
-                  }}
-                  inputProps={{ 'data-testid': 'planner-planning-year' }}
-                  data-testid="planner-planning-year-select"
-                >
-                  {planningYears.map((year) => (
-                    <MenuItem key={year} value={year}>
-                      {year}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <Stack
-                direction="row"
-                spacing={1}
-                alignItems="baseline"
-                justifyContent="space-between"
-                flexWrap="wrap"
-                useFlexGap
-              >
-                <Typography variant="caption" color="text.secondary" sx={{ flex: '1 1 8rem' }}>
-                  {t('planner.planningYearHint', {
-                    lastFact: derivedFact
-                      ? periodLabel(derivedFact.year, derivedFact.month)
-                      : '—',
-                  })}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  data-testid="planner-current-chain"
-                  sx={{
-                    fontFamily: FIGMA_FONT_MONO,
-                    fontVariantNumeric: 'tabular-nums',
-                    flexShrink: 0,
-                  }}
-                >
-                  {t('planner.current')}{' '}
-                  <strong>{currentChain == null ? '—' : `${currentChain.toFixed(2)}%`}</strong>
-                </Typography>
-              </Stack>
-              </Stack>
+              <PlannerGoalControls
+                baselineReady={baselineReady}
+                targetText={targetText}
+                planningYears={planningYears}
+                planningYear={planningYear}
+                derivedFact={derivedFact}
+                currentChain={currentChain}
+                onTargetChange={onTargetChange}
+                onTargetBlur={onTargetBlur}
+                onPlanningYearChange={handlePlanningYearChange}
+              />
 
-              <Accordion
-                disableGutters
-                elevation={0}
-                defaultExpanded={false}
-                sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}
-                data-testid="planner-advanced-controls"
-              >
-                <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 32 }}>
-                  <Typography variant="caption" fontWeight={600}>
-                    {t('planner.section.advancedControls')}
-                  </Typography>
-                </AccordionSummary>
-                <AccordionDetails>
-                  <Stack spacing={1.25}>
-                    <Typography
-                      variant="overline"
-                      color="text.secondary"
-                      sx={{ letterSpacing: 0.8 }}
-                    >
-                      {t('planner.section.allocator')}
-                    </Typography>
-                    <FormControl fullWidth size="small" disabled={!baselineReady || refs.length === 0}>
-                      <InputLabel id="ref-period-label">{t('planner.referenceMonth')}</InputLabel>
-                      <Select
-                        labelId="ref-period-label"
-                        label={t('planner.referenceMonth')}
-                        value={
-                          effectiveYear != null &&
-                          effectiveMonth != null &&
-                          refs.some(
-                            (ref) => ref.year === effectiveYear && ref.month === effectiveMonth,
-                          )
-                            ? periodLabel(effectiveYear, effectiveMonth)
-                            : ''
-                        }
-                        onChange={(event) => {
-                          const [y, m] = event.target.value.split('-').map(Number);
-                          setReferenceYear(y);
-                          setReferenceMonth(m);
-                          clearAll();
-                          resetAnswerState();
-                          setAsOfYear(null);
-                          setAsOfMonth(null);
-                          clearSlopeRuntime();
-                        }}
-                        data-testid="planner-reference-month-advanced"
-                      >
-                        {refs.map((ref) => (
-                          <MenuItem
-                            key={periodLabel(ref.year, ref.month)}
-                            value={periodLabel(ref.year, ref.month)}
-                          >
-                            {periodLabel(ref.year, ref.month)}
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </FormControl>
-                    <Typography variant="caption" color="text.secondary">
-                      {t('planner.referenceMonthAdvancedHint')}
-                    </Typography>
-                    <TextField
-                      label={t('planner.horizon')}
-                      type="text"
-                      size="small"
-                      fullWidth
-                      value={horizonText}
-                      disabled={!baselineReady}
-                      onChange={(e) => onHorizonChange(e.target.value)}
-                      onBlur={onHorizonBlur}
-                      inputProps={{
-                        inputMode: 'numeric',
-                        'aria-label': t('planner.horizon'),
-                        'data-testid': 'planner-horizon-advanced',
-                        style: { fontFamily: FIGMA_FONT_MONO, textAlign: 'right' },
-                      }}
-                      helperText={t('planner.horizonHint')}
-                    />
-                    <Stack direction="row" spacing={`${FIGMA_CONTROLS_FIELD_GAP_PX}px`}>
-                      <TextField
-                        label={t('planner.maxMonthly')}
-                        type="number"
-                        size="small"
-                        fullWidth
-                        value={params.max_monthly_improve}
-                        disabled={!baselineReady}
-                        onChange={(e) =>
-                          setParams((p) => ({
-                            ...p,
-                            max_monthly_improve: Number(e.target.value),
-                          }))
-                        }
-                        inputProps={{
-                          min: 0.01,
-                          step: 0.1,
-                          style: { fontFamily: FIGMA_FONT_MONO, textAlign: 'right' },
-                        }}
-                      />
-                      <TextField
-                        label={t('planner.priorityPower')}
-                        type="number"
-                        size="small"
-                        fullWidth
-                        value={params.priority_power}
-                        disabled={!baselineReady}
-                        onChange={(e) =>
-                          setParams((p) => ({ ...p, priority_power: Number(e.target.value) }))
-                        }
-                        inputProps={{
-                          min: 0.1,
-                          step: 0.1,
-                          style: { fontFamily: FIGMA_FONT_MONO, textAlign: 'right' },
-                        }}
-                      />
-                    </Stack>
-                    <FormControl fullWidth size="small" disabled={!baselineReady}>
-                      <InputLabel id="traj-label">{t('planner.trajectory')}</InputLabel>
-                      <Select
-                        labelId="traj-label"
-                        label={t('planner.trajectory')}
-                        value={params.trajectory}
-                        onChange={(e) =>
-                          setParams((p) => ({
-                            ...p,
-                            trajectory: e.target.value as PlanParams['trajectory'],
-                          }))
-                        }
-                      >
-                        <MenuItem value="uniform">{t('planner.traj.uniform')}</MenuItem>
-                        <MenuItem value="front_loaded">{t('planner.traj.front')}</MenuItem>
-                        <MenuItem value="accelerated">{t('planner.traj.accel')}</MenuItem>
-                      </Select>
-                    </FormControl>
-                    <FormControl
-                      fullWidth
-                      size="small"
-                      disabled={!baselineReady}
-                      data-testid="planner-allocation-mode"
-                    >
-                      <InputLabel id="alloc-mode-label">{t('planner.allocationMode')}</InputLabel>
-                      <Select
-                        labelId="alloc-mode-label"
-                        label={t('planner.allocationMode')}
-                        value={params.allocation_mode}
-                        onChange={(e) =>
-                          setParams((p) => ({
-                            ...p,
-                            allocation_mode: e.target.value as PlanParams['allocation_mode'],
-                          }))
-                        }
-                      >
-                        <MenuItem value="historical">{t('planner.allocationMode.historical')}</MenuItem>
-                        <MenuItem value="linear">{t('planner.allocationMode.linear')}</MenuItem>
-                      </Select>
-                    </FormControl>
-                    <Typography variant="caption" color="text.secondary">
-                      {t('planner.allocationModeHint')}
-                    </Typography>
-                    <Accordion
-                      disableGutters
-                      elevation={0}
-                      defaultExpanded={false}
-                      sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}
-                    >
-                      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Typography variant="caption" fontWeight={600}>
-                          {t('planner.advanced')}
-                        </Typography>
-                      </AccordionSummary>
-                      <AccordionDetails>
-                        <Stack spacing={1.25}>
-                          <TextField
-                            label={t('planner.trajPower')}
-                            type="number"
-                            size="small"
-                            value={params.trajectory_power}
-                            disabled={!baselineReady || params.trajectory === 'uniform'}
-                            onChange={(e) =>
-                              setParams((p) => ({
-                                ...p,
-                                trajectory_power: Number(e.target.value),
-                              }))
-                            }
-                            inputProps={{
-                              min: 0.1,
-                              step: 0.1,
-                              style: { fontFamily: FIGMA_FONT_MONO, textAlign: 'right' },
-                            }}
-                          />
-                          <TextField
-                            label={t('planner.growthFactor')}
-                            type="number"
-                            size="small"
-                            value={params.growth_factor}
-                            disabled={!baselineReady}
-                            onChange={(e) =>
-                              setParams((p) => ({
-                                ...p,
-                                growth_factor: Number(e.target.value),
-                              }))
-                            }
-                            inputProps={{
-                              min: 0,
-                              max: 1,
-                              step: 0.1,
-                              style: { fontFamily: FIGMA_FONT_MONO, textAlign: 'right' },
-                            }}
-                          />
-                        </Stack>
-                      </AccordionDetails>
-                    </Accordion>
-                  </Stack>
-                </AccordionDetails>
-              </Accordion>
+              <PlannerAdvancedControls
+                baselineReady={baselineReady}
+                refs={refs}
+                effectiveYear={effectiveYear}
+                effectiveMonth={effectiveMonth}
+                onReferenceChange={handleReferenceChange}
+                horizonText={horizonText}
+                onHorizonChange={onHorizonChange}
+                onHorizonBlur={onHorizonBlur}
+                params={params}
+                onMaxMonthlyImproveChange={(value) =>
+                  setParams((p) => ({ ...p, max_monthly_improve: Number(value) }))
+                }
+                onPriorityPowerChange={(value) =>
+                  setParams((p) => ({ ...p, priority_power: Number(value) }))
+                }
+                onTrajectoryChange={(value) =>
+                  setParams((p) => ({
+                    ...p,
+                    trajectory: value as PlanParams['trajectory'],
+                  }))
+                }
+                onAllocationModeChange={(value) =>
+                  setParams((p) => ({
+                    ...p,
+                    allocation_mode: value as PlanParams['allocation_mode'],
+                  }))
+                }
+                onTrajectoryPowerChange={(value) =>
+                  setParams((p) => ({ ...p, trajectory_power: Number(value) }))
+                }
+                onGrowthFactorChange={(value) =>
+                  setParams((p) => ({ ...p, growth_factor: Number(value) }))
+                }
+              />
             </Stack>
           </CardContent>
 
@@ -1117,114 +859,23 @@ export function PlannerPage() {
                   </Button>
                 </span>
               </Tooltip>
-              <Stack direction="row" spacing={`${FIGMA_CONTROLS_FIELD_GAP_PX}px`}>
-                <Tooltip
-                  title={
-                    canSavePlan ? t('planner.savePlanTip') : t('planner.savePlanDisabledTip')
-                  }
-                >
-                  <span style={{ flex: 1 }}>
-                    <Button
-                      variant="outlined"
-                      color="secondary"
-                      fullWidth
-                      size="small"
-                      sx={{ height: FIGMA_SECONDARY_BUTTON_HEIGHT_PX }}
-                      startIcon={
-                        savePlanMutation.isPending ? (
-                          <CircularProgress size={16} color="inherit" />
-                        ) : (
-                          <SaveRoundedIcon />
-                        )
-                      }
-                      disabled={!canSavePlan || savePlanMutation.isPending}
-                      onClick={handleSavePlan}
-                      data-testid="planner-save-plan"
-                    >
-                      {t('planner.savePlan')}
-                    </Button>
-                  </span>
-                </Tooltip>
-                <Tooltip
-                  title={
-                    isDirty && approvedPlan
-                      ? t('planner.revertDraftTip')
-                      : t('planner.revertDraftDisabledTip')
-                  }
-                >
-                  <span style={{ flex: 1 }}>
-                    <Button
-                      variant="outlined"
-                      color="warning"
-                      fullWidth
-                      size="small"
-                      sx={{ height: FIGMA_SECONDARY_BUTTON_HEIGHT_PX }}
-                      disabled={!isDirty || approvedPlan == null}
-                      onClick={() => {
-                        discardDraft();
-                        resetAnswerState();
-                      }}
-                      data-testid="planner-revert-draft"
-                    >
-                      {t('planner.revertDraft')}
-                    </Button>
-                  </span>
-                </Tooltip>
-              </Stack>
-              <Accordion
-                disableGutters
-                elevation={0}
-                defaultExpanded={false}
-                sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}
-                data-testid="planner-export-disclosure"
-              >
-                <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 32 }}>
-                  <Typography variant="caption" fontWeight={600}>
-                    {t('planner.exportDisclosure')}
-                  </Typography>
-                </AccordionSummary>
-                <AccordionDetails sx={{ pt: 0 }}>
-                  <Stack direction="row" spacing={`${FIGMA_CONTROLS_FIELD_GAP_PX}px`}>
-                    <Tooltip title={draftPlan ? '' : t('planner.exportDisabledTip')}>
-                      <span style={{ flex: 1 }}>
-                        <Button
-                          variant="outlined"
-                          fullWidth
-                          size="small"
-                          sx={{ height: FIGMA_SECONDARY_BUTTON_HEIGHT_PX }}
-                          startIcon={<DownloadRoundedIcon />}
-                          disabled={!draftPlan}
-                          onClick={handleExportCsv}
-                        >
-                          {t('planner.exportCsv')}
-                        </Button>
-                      </span>
-                    </Tooltip>
-                    <Tooltip title={canExportExcel ? '' : t('planner.exportExcelDisabledTip')}>
-                      <span style={{ flex: 1 }}>
-                        <Button
-                          variant="outlined"
-                          fullWidth
-                          size="small"
-                          sx={{ height: FIGMA_SECONDARY_BUTTON_HEIGHT_PX }}
-                          startIcon={
-                            excelExporting ? (
-                              <CircularProgress size={16} color="inherit" />
-                            ) : (
-                              <DownloadRoundedIcon />
-                            )
-                          }
-                          disabled={!canExportExcel || excelExporting}
-                          onClick={handleExportExcel}
-                          data-testid="planner-export-excel"
-                        >
-                          {t('planner.exportExcel')}
-                        </Button>
-                      </span>
-                    </Tooltip>
-                  </Stack>
-                </AccordionDetails>
-              </Accordion>
+              <PlannerPlanActions
+                canSave={canSavePlan}
+                isSaving={savePlanMutation.isPending}
+                canRevert={isDirty && approvedPlan != null}
+                onSave={handleSavePlan}
+                onRevert={() => {
+                  discardDraft();
+                  resetAnswerState();
+                }}
+              />
+              <PlannerExportControls
+                canExportCsv={draftPlan != null}
+                canExportExcel={canExportExcel}
+                excelExporting={excelExporting}
+                onExportCsv={handleExportCsv}
+                onExportExcel={handleExportExcel}
+              />
               <PlannerPlanVersionsPanel
                 planningYear={planningYear}
                 activePlanVersionId={activePlanVersionId}
@@ -1314,122 +965,21 @@ export function PlannerPage() {
                 boxSizing: 'border-box',
               }}
             >
-              <Box
-                data-testid="planner-glance-row"
-                role="region"
-                aria-label={t('planner.strip.aria')}
-                sx={{
-                  flexShrink: 0,
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'flex-start',
-                  gap: 0.75,
-                  width: '100%',
-                  overflowX: { md: 'auto' },
-                }}
-              >
-                {activeAnswer || answerUndo ? (
-                  <Stack
-                    direction="row"
-                    spacing={0.5}
-                    alignItems="center"
-                    sx={{ alignSelf: 'center', flexShrink: 0 }}
-                  >
-                    {activeAnswer ? (
-                      <Chip
-                        color="primary"
-                        variant="outlined"
-                        size="small"
-                        data-testid="planner-active-answer"
-                        label={t('planner.answer.chip', {
-                          label: t(activeAnswerLabelKey(activeAnswer)),
-                        })}
-                        sx={{
-                          fontWeight: 600,
-                          maxWidth: { xs: '100%', md: 240 },
-                          '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' },
-                        }}
-                      />
-                    ) : null}
-                    {answerUndo ? (
-                      <Tooltip title={t('planner.answer.undoTip')}>
-                        <Button
-                          size="small"
-                          variant="text"
-                          startIcon={<UndoRoundedIcon fontSize="small" />}
-                          onClick={handleUndoAnswer}
-                          data-testid="planner-undo-answer"
-                          sx={{ flexShrink: 0, minWidth: 0, px: 1, height: 28 }}
-                        >
-                          {t('planner.answer.undo')}
-                        </Button>
-                      </Tooltip>
-                    ) : null}
-                  </Stack>
-                ) : null}
-                <PlannerContextStrip
-                  panel={panel}
-                  processResult={processResult}
-                  baselineReady={baselineReady}
-                  draftPlan={draftPlan}
-                  horizonMonths={horizon}
-                />
-                <SimulationSummaryKpis
-                  draftPlan={draftPlan}
-                  monitoring={monitoring}
-                  horizonMonths={horizon}
-                />
-                {unreachableCount > 0 && slopeSimulation ? (
-                  <Tooltip title={t('planner.unreachableChipTip')}>
-                    <Chip
-                      size="small"
-                      color="warning"
-                      clickable
-                      onClick={() => {
-                        const first = slopeSimulation.unreachable[0];
-                        atRiskScreenRef.current?.scrollIntoView({
-                          block: 'start',
-                          behavior: 'smooth',
-                        });
-                        if (first) {
-                          openStoreInspect(first.store_id);
-                        }
-                      }}
-                      sx={{ flexShrink: 0 }}
-                      label={t('planner.unreachableChip', { count: unreachableCount })}
-                      data-testid="planner-unreachable-chip"
-                    />
-                  </Tooltip>
-                ) : null}
-                <Button
-                  size="small"
-                  variant="outlined"
-                  data-testid="planner-inspect-store"
-                  disabled={draftPlan.projections.length === 0}
-                  onClick={() => {
-                    const behindId = monitoring?.stores.find(
-                      (row) => row.signal === 'behind_plan',
-                    )?.store_id;
-                    const storeId =
-                      behindId ??
-                      slopeSimulation?.unreachable[0]?.store_id ??
-                      draftPlan.projections[0]?.store_id;
-                    if (storeId != null) {
-                      openStoreInspect(storeId);
-                    }
-                  }}
-                  sx={{
-                    ml: 'auto',
-                    flexShrink: 0,
-                    height: 28,
-                    textTransform: 'none',
-                    fontWeight: 600,
-                  }}
-                >
-                  {t('planner.inspect.openStore')}
-                </Button>
-              </Box>
+              <PlannerGlanceRow
+                activeAnswer={activeAnswer}
+                hasUndo={answerUndo != null}
+                onUndo={handleUndoAnswer}
+                panel={panel}
+                processResult={processResult}
+                baselineReady={baselineReady}
+                draftPlan={draftPlan}
+                horizonMonths={horizon}
+                monitoring={monitoring}
+                unreachableCount={unreachableCount}
+                inspectDisabled={draftPlan.projections.length === 0}
+                onUnreachableClick={handleUnreachableInspect}
+                onInspectClick={handleInspectStore}
+              />
 
               <Box
                 data-testid="planner-explore-stack"
@@ -1442,107 +992,7 @@ export function PlannerPage() {
                   overflow: 'hidden',
                 }}
               >
-                <Box
-                  data-testid="planner-slope-chart-stack"
-                  sx={{
-                    flex: 1,
-                    minHeight: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: `${NETWORK_SLOPE_CHART_GAP_PX}px`,
-                    width: '100%',
-                  }}
-                >
-                  <Card
-                    variant="outlined"
-                    data-testid="planner-slope-cumulative"
-                    data-density="viewport"
-                    sx={{
-                      flex: 1,
-                      minHeight: 0,
-                      width: '100%',
-                      minWidth: 0,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      borderWidth: 2,
-                      borderColor: 'primary.light',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <CardContent
-                      sx={{
-                        flex: 1,
-                        minHeight: 0,
-                        pt: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflow: 'hidden',
-                        '&:last-child': { pb: 1.5 },
-                      }}
-                    >
-                      {slopeLayers ? (
-                        <SlopeCumulativePanel layers={slopeLayers} />
-                      ) : (
-                        <Stack
-                          spacing={0.5}
-                          sx={{ flex: 1, px: 0.5 }}
-                          data-testid="slope-cumulative-placeholder"
-                        >
-                          <Typography variant="caption" color="text.secondary">
-                            {t('planner.slope.panelCumulative')}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary" sx={{ m: 'auto' }}>
-                            {panel ? t('planner.heroNeedSimulation') : t('planner.heroNeedPanel')}
-                          </Typography>
-                        </Stack>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  <Card
-                    variant="outlined"
-                    data-testid="planner-slope-monthly"
-                    data-density="viewport"
-                    sx={{
-                      flex: 1,
-                      minHeight: 0,
-                      width: '100%',
-                      minWidth: 0,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <CardContent
-                      sx={{
-                        flex: 1,
-                        minHeight: 0,
-                        pt: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflow: 'hidden',
-                        '&:last-child': { pb: 1.5 },
-                      }}
-                    >
-                      {slopeLayers ? (
-                        <SlopeMonthlyPanel layers={slopeLayers} />
-                      ) : (
-                        <Stack
-                          spacing={0.5}
-                          sx={{ flex: 1, px: 0.5 }}
-                          data-testid="slope-monthly-placeholder"
-                        >
-                          <Typography variant="caption" color="text.secondary">
-                            {t('planner.slope.panelMonthly')}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary" sx={{ m: 'auto' }}>
-                            {panel ? t('planner.heroNeedSimulation') : t('planner.heroNeedPanel')}
-                          </Typography>
-                        </Stack>
-                      )}
-                    </CardContent>
-                  </Card>
-                </Box>
+                <PlannerSlopeCharts layers={slopeLayers} hasPanel={panel != null} />
               </Box>
             </Box>
 
@@ -1575,10 +1025,7 @@ export function PlannerPage() {
                           month: m.month,
                         }))
                   }
-                  onAsOfChange={(year, month) => {
-                    setAsOfYear(year);
-                    setAsOfMonth(month);
-                  }}
+                  onAsOfChange={handleMonitoringAsOfChange}
                   onInspect={openStoreInspect}
                   unreachableStoreIds={unreachableStoreIds}
                   unreachableHints={slopeSimulation?.unreachable ?? []}
@@ -1593,102 +1040,9 @@ export function PlannerPage() {
             ) : null}
           </Box>
         ) : (
-          <Box
-            data-testid="planner-analytics-empty"
-            sx={{
-              flex: 1,
-              minHeight: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: `${PLANNER_ANALYTICS_SECTION_GAP_PX}px`,
-              px: { md: `${PLANNER_ANALYTICS_PADDING_PX}px` },
-              pt: { md: `${PLANNER_ANALYTICS_PADDING_PX}px` },
-              overflow: 'auto',
-              pb: `${PLANNER_ANALYTICS_PADDING_PX}px`,
-            }}
-          >
-            <Alert severity="info" sx={{ flexShrink: 0 }}>
-              {baselineReady ? t('planner.emptyReady') : t('planner.emptyWaiting')}
-            </Alert>
-            <Box
-              data-testid="planner-slope-chart-stack"
-              sx={{
-                flex: '0 0 auto',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: `${NETWORK_SLOPE_CHART_GAP_PX}px`,
-                width: '100%',
-              }}
-            >
-              <Card
-                variant="outlined"
-                data-testid="planner-slope-cumulative"
-                sx={{
-                  flex: '0 0 auto',
-                  height: NETWORK_SLOPE_CARD_HEIGHT_OVERVIEW_PX,
-                  borderWidth: 2,
-                  borderColor: 'primary.light',
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <Stack spacing={0.5} sx={{ flex: 1 }} data-testid="slope-cumulative-placeholder">
-                    <Typography variant="caption" color="text.secondary">
-                      {t('planner.slope.panelCumulative')}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ m: 'auto' }}>
-                      {panel ? t('planner.heroNeedSimulation') : t('planner.heroNeedPanel')}
-                    </Typography>
-                  </Stack>
-                </CardContent>
-              </Card>
-              <Card
-                variant="outlined"
-                data-testid="planner-slope-monthly"
-                sx={{
-                  flex: '0 0 auto',
-                  height: NETWORK_SLOPE_CARD_HEIGHT_OVERVIEW_PX,
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <Stack spacing={0.5} sx={{ flex: 1 }} data-testid="slope-monthly-placeholder">
-                    <Typography variant="caption" color="text.secondary">
-                      {t('planner.slope.panelMonthly')}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ m: 'auto' }}>
-                      {panel ? t('planner.heroNeedSimulation') : t('planner.heroNeedPanel')}
-                    </Typography>
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Box>
-          </Box>
+          <PlannerEmptyAnalytics baselineReady={baselineReady} hasPanel={panel != null} />
         )}
-      <Snackbar
-        open={mixNote != null}
-        autoHideDuration={12000}
-        onClose={(_, reason) => {
-          if (reason === 'clickaway') {
-            return;
-          }
-          setMixNote(null);
-        }}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        data-testid="planner-action-snackbar"
-      >
-        <Alert
-          severity="info"
-          variant="filled"
-          onClose={() => setMixNote(null)}
-          sx={{ width: '100%', maxWidth: 560, alignItems: 'center' }}
-          data-testid="planner-action-note"
-        >
-          {mixNote}
-        </Alert>
-      </Snackbar>
+      <PlannerActionNotification note={mixNote} onDismiss={() => setMixNote(null)} />
     </PlannerPageShell>
   );
 }
